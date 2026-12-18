@@ -112,7 +112,7 @@ func advance(period: String, context: Dictionary, rng: RandomNumberGenerator) ->
 			if incident.has("days"):
 				staff.leave(incident.employee_id, incident.days)
 			if incident.has("learning_speed"):
-				staff.employees[incident.employee_id].learning_speed = incident.learning_speed
+				staff.employees[incident.employee_id].learning_modifier = incident.learning_speed
 			if incident.get("dead", false):
 				staff.fire(incident.employee_id)
 	return result
