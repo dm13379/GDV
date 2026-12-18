@@ -217,3 +217,7 @@ func restore(data: Dictionary) -> void:
 		var product := Sales.new()
 		product.restore(data.products[id])
 		products[id] = product
+	for product: Sales in products.values():
+		var game := product.game
+		if game.has("base_game_sales"):
+			game.base_game_sales = products[game.sequel_to].by_platform
