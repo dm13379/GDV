@@ -35,12 +35,12 @@ static func effects(buildings: Array[Dictionary], desks: Array[int]) -> Dictiona
 			continue
 		var occupants: Array[int] = []
 		var points := Vector4i(0, 0, 0, 2)
-		for floor_index in building.levels.size():
-			for item: Dictionary in building.levels[floor_index].objects:
+		for level: Dictionary in building.levels:
+			for item: Dictionary in level.objects:
 				if not item.valid:
 					continue
 				var id: String = item["class"]
-				if floor_index == 0 and id == "workplace":
+				if id == "workplace":
 					if assigned.has(desk):
 						occupants.append(desk)
 					desk += 1
