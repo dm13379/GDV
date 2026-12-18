@@ -2,6 +2,9 @@ extends RefCounted
 
 signal popup_requested(title: String)
 signal reputation_change(amount: float)
+signal dev_stage_set(id: String, stage: int)
+signal dev_search_finished(id: String)
+signal daily_observed(time: float, id: String, base: float, background_appeal: float, attractiveness: float, users: int)
 
 const Player := preload("res://sim/market/platforms/player.gd")
 const GENRES := ["action","adventure","horror","fighting","simulation","strategy","rpg","sandbox","racing"]
@@ -114,7 +117,7 @@ func _release_due(rng: RandomNumberGenerator) -> void:
 
 func _entry(data: Dictionary) -> Dictionary:
 	return {"users":0,"power":0.0,"difficulty":data.developmentTimeAffector,"attractiveness":0.0,
-		"expired":false,"revenue":0.0,"appeal":0.0}
+		"expired":false,"revenue":0.0,"appeal":0.0,"game_appeal":0.0}
 
 func _background_game(rng: RandomNumberGenerator, target: String = "") -> void:
 	if replaying:
@@ -193,7 +196,10 @@ func on_day(current_year: int, current_month: int, day: int, rng: RandomNumberGe
 	for id: String in player_platforms:
 		var platform: Player = player_platforms[id]
 		var previous: int = platform.state.sales
+		var stage: int = platform.state.stage
 		cash += platform.advance_day(ceili(elapsed),total_users,reputation,rng,max_game_scale())
+		if platform.state.stage != stage:
+			dev_stage_set.emit(id,platform.state.stage)
 		if active.has(id):
 			_change_users(id, platform.state.sales - previous)
 			active[id].attractiveness = platform.state.attractiveness
@@ -205,13 +211,15 @@ func on_day(current_year: int, current_month: int, day: int, rng: RandomNumberGe
 			continue
 		var data: Dictionary = catalog[id]
 		var maker: Dictionary = makers[data.manufacturer]
-		var appeal: float = data.defaultAttractiveness + item.appeal
+		var base: float = data.defaultAttractiveness + item.game_appeal
+		var appeal: float = base + item.appeal
 		if item.expired:
 			appeal *= 0.25 * 0.3
 		if maker.target == id and elapsed < maker.until:
 			appeal *= maker.boost
 		item.attractiveness = appeal
 		attraction += appeal
+		daily_observed.emit(elapsed,id,base,item.appeal,appeal,item.users)
 	var free := total_users - platform_users
 	var incoming := mini(2500000000 - total_users, mini(300,ceili(elapsed * 0.5))) + maxi(0,ceili(free * 0.15))
 	var pool := free + incoming
@@ -341,7 +349,7 @@ func _monthly(rng: RandomNumberGenerator) -> void:
 		var old: Dictionary = games.pop_front()
 		for id: String in old.ids:
 			if active.has(id):
-				active[id].appeal -= old.rating
+				active[id].game_appeal -= old.rating
 
 func purchase_license(id: String, budget: float) -> bool:
 	if not active.has(id) or active[id].expired or licenses.has(id) or budget < catalog[id].licenseCost:
@@ -395,7 +403,7 @@ func register_game(ids: Array, genre: String, theme: String, rating: float, play
 	games.append({"ids":ids.duplicate(),"genre":genre,"theme":theme,"rating":value,"time":elapsed})
 	for id: String in ids:
 		if active.has(id):
-			active[id].appeal += value
+			active[id].game_appeal += value
 
 func saturation(id: String, genre: String, theme: String) -> float:
 	var count := -2
@@ -411,6 +419,21 @@ func register_platform(platform: Player) -> bool:
 		return false
 	player_platforms[platform.state.id] = platform
 	platform.reputation_change.connect(reputation_change.emit)
+	platform.incident.connect(_platform_incident.bind(platform.state.id))
+	return true
+
+func _platform_incident(event: String, id: String) -> void:
+	if event == "platform_dev_search":
+		dev_search_finished.emit(id)
+
+func cancel_platform(id: String) -> bool:
+	if not player_platforms.has(id):
+		return false
+	var platform: Player = player_platforms[id]
+	if platform.state.released or platform.state.discontinued:
+		return false
+	player_platforms.erase(id)
+	popup_requested.emit("Platform Cancelled")
 	return true
 
 func release_platform(id: String, launch_games: int = 0) -> bool:
