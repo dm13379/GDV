@@ -114,11 +114,13 @@ func _result(error: String) -> void:
 func _record(list: VBoxContainer) -> void:
 	var dev := studio.development
 	_label(list, tr("In progress")).modulate = Color("ffc471")
-	var engine: Dictionary = dev.engines.active
-	if not engine.is_empty():
+	for team: int in dev.engines.projects:
+		var engine: Dictionary = dev.engines.projects[team]
+		_label(list, studio.staff.teams[team])
 		_label(list, "%s    %.1f / %.1f" % [engine.title, engine.work, engine.required])
-	var game: Dictionary = dev.active
-	if not game.is_empty():
+	for team: int in dev.games:
+		var game: Dictionary = dev.games[team]
+		_label(list, studio.staff.teams[team])
 		if game.ready:
 			_label(list, tr("Unreleased")).modulate = Color("ffc471")
 		_label(list, "%s    %s %d    %.1f / %.1f" % [game.name, tr("Stage"), game.stage, game.finished_work, game.required_work])
@@ -126,6 +128,7 @@ func _record(list: VBoxContainer) -> void:
 		_button(list, "Manage project", func() -> void:
 			actions.visible = not actions.visible
 			if actions.visible:
+				dev.select_team(team)
 				studio.dispatch("gameProject.EVENTS.OPENED_INTERACTION_MENU", game)
 		)
 		list.add_child(actions)
@@ -139,7 +142,10 @@ func _record(list: VBoxContainer) -> void:
 			confirmation.title = tr("Release")
 			confirmation.dialog_text = "%s    $%.2f" % [game.name, game.price]
 			actions.add_child(confirmation)
-			confirmation.confirmed.connect(func() -> void: _result(dev.release(studio.clock.time)))
+			confirmation.confirmed.connect(func() -> void:
+				dev.select_team(team)
+				_result(dev.release(studio.clock.time))
+			)
 			_button(actions, "Release", func() -> void:
 				studio.dispatch("gameProject.EVENTS.PRE_RELEASE_VERIFICATION", game)
 				confirmation.popup_centered()
