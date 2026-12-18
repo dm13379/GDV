@@ -18,6 +18,7 @@ var _map_id: String
 var _seat_revision := -1
 var _seats: Array[Vector3i] = []
 var _levels: Array[int] = []
+var _desk_offices: Array[int] = []
 
 
 func reset(mode: String, ledger: Finance, initial_objects: Array = []) -> void:
@@ -80,7 +81,9 @@ func _index_desks() -> void:
 	_seat_revision = revision
 	_seats.clear()
 	_levels.clear()
-	for building in buildings:
+	_desk_offices.clear()
+	for index in buildings.size():
+		var building := buildings[index]
 		if not building.owned:
 			continue
 		for floor_index in building.levels.size():
@@ -89,6 +92,7 @@ func _index_desks() -> void:
 					var pos: Vector2i = Vector2i(item.x, item.y) + CHAIR_OFFSET[item.rotation]
 					_seats.append(Vector3i(pos.x, pos.y, floor_index + 1))
 					_levels.append(item.get("progressionLevel", 1))
+					_desk_offices.append(index)
 
 
 func desk_positions() -> Array[Vector3i]:
@@ -99,6 +103,11 @@ func desk_positions() -> Array[Vector3i]:
 func desk_levels() -> Array[int]:
 	_index_desks()
 	return _levels.duplicate()
+
+
+func desk_offices() -> Array[int]:
+	_index_desks()
+	return _desk_offices.duplicate()
 
 
 func workstations(floor_number: int = 1) -> Array[Vector2i]:
