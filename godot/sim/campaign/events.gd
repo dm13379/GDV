@@ -138,8 +138,8 @@ func _resolve(item: Dictionary, context: Dictionary) -> void:
 		context.reputation = maxf(reputation - item.reputation_loss, 0.0)
 
 
-func choose(item: Dictionary, index: int) -> Dictionary:
-	return incidents.choose(item, index)
+func choose(item: Dictionary, index: int, context: Dictionary = {}) -> Dictionary:
+	return incidents.choose(item, index, context)
 
 
 func snapshot() -> Dictionary:
