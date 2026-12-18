@@ -200,9 +200,25 @@ func _socket(bar: Control, x: int, id: String, hint: String, normal: Vector2, ho
 	_buttons[id] = _action(socket, id, hint, Vector2(3, -27), Rect2(normal, Vector2(64, 64)), Rect2(hover, Vector2(64, 64)), Vector2(64, 64))
 
 
+func command(id: String) -> void:
+	match id:
+		"expenses":
+			_pressed("business")
+		"property":
+			_pressed("build")
+		"projects":
+			if _buttons.projects.is_visible_in_tree() and not _buttons.projects.disabled:
+				_pressed("projects")
+		"job_seekers", "employee_manage":
+			if _buttons.staff.is_visible_in_tree():
+				_pressed("job_seekers" if id == "job_seekers" else "staff")
+		"floor_up", "floor_down":
+			_pressed("up" if id == "floor_up" else "down")
+
+
 func _pressed(id: String) -> void:
 	match id:
-		"staff":
+		"staff", "job_seekers":
 			_session.dispatch("mainHUD.EVENTS.SHOWING_EMPLOYEE_BUTTONS")
 			action.emit(id)
 		"build":
