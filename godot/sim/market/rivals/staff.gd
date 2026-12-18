@@ -26,6 +26,7 @@ static func _ceo(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumberGe
 	var boss := generator.generate(rng, "ceo", 0, 1988, 1, 8, cfg.ceoLevel)
 	boss.age = 20
 	boss.base_salary = 0
+	boss.unfinalized_salary = 0.0
 	boss.salary = 0
 	for key: String in Employee.BOOSTS:
 		boss.skills[key] = int(cfg.ceoSkillLevels)
