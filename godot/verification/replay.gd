@@ -7,6 +7,7 @@ const Comparison = preload("res://verification/comparison.gd")
 const BankruptcyProbe = preload("res://verification/bankruptcy_probe.gd")
 const DevelopmentProbe = preload("res://verification/development_probe.gd")
 const RivalProbe = preload("res://verification/rival_probe.gd")
+const TrendProbe = preload("res://verification/trend_probe.gd")
 const DELTA := 1.0 / 60.0
 const OUTSIDE_SIMULATION := [
 	"config", "window", "main", "load", "frame", "mod", "campaign", "preview", "menu", "complete"
@@ -69,6 +70,7 @@ func _run() -> void:
 	if restart:
 		session = loaded
 		RivalProbe.bind(session, source)
+		TrendProbe.bind(session, source)
 		session.market.platforms.daily_observed.connect(_observe_platform)
 		errors.append_array(Comparison.compare(expected, rows))
 		rows.clear()
@@ -80,6 +82,7 @@ func _run() -> void:
 					item.appeal, item.attractiveness, item.users)
 	_continue_year()
 	errors.append_array(RivalProbe.differences(session))
+	errors.append_array(TrendProbe.differences(session))
 	var platforms := session.market.platforms
 	if not platforms.advertisement_mismatch.is_empty():
 		errors.append("平台广告抽样顺序不同 " + str(platforms.advertisement_mismatch))
@@ -154,6 +157,7 @@ func _check_calendar_and_ledger() -> void:
 func _start(source: String) -> void:
 	session.new_game("freeplay", "normal", 1609459200)
 	RivalProbe.bind(session, source)
+	TrendProbe.bind(session, source)
 	session.market.platforms.daily_observed.connect(_observe_platform)
 	var background: Array = JSON.parse_string(FileAccess.get_file_as_string(source.path_join("platform-input.json")))
 	if not session.market.platforms.replay_background(background):
