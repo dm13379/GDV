@@ -4,13 +4,16 @@ import {spawnSync} from "node:child_process"
 
 const probes = import.meta.dirname
 const lines = file => readFileSync(file, "utf8").trimEnd().split(/\r?\n/)
-const baseline = lines(join(probes, "baseline.txt"))
+const history = process.argv.indexOf("--history-mods")
+const prefix = history === -1 ? "" : "history-"
+const baseline = lines(join(probes, prefix+"baseline.txt"))
 mkdirSync("reports", {recursive: true})
 const scratch = mkdtempSync(resolve("reports/behavior-run-"))
 
 function prepare(name) {
   const dir = join(scratch, name)
   cpSync("project", dir, {recursive:true})
+  if (history !== -1) cpSync(resolve(process.argv[history+1]), join(dir, "mods"), {recursive:true})
   if (name === "control") {
     const file = join(dir, "game/timeline.lua")
     const source = readFileSync(file, "utf8")
@@ -35,7 +38,11 @@ function run(name, dir, expected) {
   })
   const trace = existsSync(log) ? lines(log) : []
   const result = {name,status:p.status,trace,expected,error:p.error?.message,stderr:p.stderr,stdout:p.stdout}
-  writeFileSync("reports/behavior-"+name+".json", JSON.stringify(result,null,2)+"\n")
+  if (name !== "restart") {
+    const historical = lines(join(probes,"history-"+(name === "project" ? "baseline" : name)+".txt"))
+    result.historicalDifferences = historical.flatMap((original,i) => original === trace[i] ? [] : [{index:i+1,original,actual:trace[i]}])
+  }
+  writeFileSync("reports/behavior-"+prefix+name+".json", JSON.stringify(result,null,2)+"\n")
   if (p.error) throw p.error
   if (p.status !== 0 || trace.at(-1)!=="complete") throw Error(name+" 运行失败 "+p.status+"\n"+trace.slice(-10).join("\n")+"\n"+p.stderr)
   const difference = baseline.findIndex((line,i) => line !== trace[i])
@@ -54,7 +61,8 @@ try {
   const dir = prepare("project")
   run("project", dir, baseline)
   run("restart", dir, baseline.filter(line => /^(config|window|main|load|frame|reload|reload-ledger|menu|complete)(\||$)/.test(line)))
-  if (process.argv.includes("--control")) run("control", prepare("control"), lines(join(probes,"control.txt")))
+  if (process.argv.includes("--control")) run("control", prepare("control"), lines(join(probes,prefix+"control.txt")))
 } finally {
   rmSync(scratch,{recursive:true})
 }
+

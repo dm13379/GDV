@@ -1,0 +1,32 @@
+config|LuaJIT 2.0.5|0|10|2|Super Toast
+window|Game Dev Studio 1.1.2.3|1280|720
+main|1.1.2.3
+load|1280|720
+frame|1|0.016666666666667|0.016666666666667|false|true
+frame|180|3|0.016666666666667|false|true
+frame|360|6|0.016666666666667|false|true
+mod|loaded
+time|239|4|4|12|1988
+history|1000|-235
+time|241|1|1|1|1989
+campaign|1
+restored|1000|-235|-500
+world|freeplay|400000|0
+marketing|395800|-4200
+contracts|408300|12500
+naming|Enter Studio Name
+studio|Prowfish|0|false
+day|0.0125|1|408300
+progress|0.0125|0.016666666666667|408300|true|1
+popup|Platform Popularity Boost
+remaining|0|false
+preview|408300|1|0.0125|320|180
+reload|freeplay|normal|408300|1|0.0125
+reload-ledger|-4200|12500
+loan|458300|50000|50000
+month|1|458300|0|50000
+popup|New Trend
+month|2|457966.66666667|0|-333.33333333333
+end|42.512500000001|457966.66666667|50000|3
+menu|true|true
+complete
