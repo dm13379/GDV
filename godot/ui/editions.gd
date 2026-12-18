@@ -54,7 +54,7 @@ func bind(game: Dictionary, finance: Finance) -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.text_changed.connect(func(_value: String) -> void: _configure())
 	edit.add_child(title)
-	price.min_value = floorf(project.price)
+	price.min_value = 0
 	price.max_value = 200
 	price.prefix = "$"
 	price.suffix = ".99"
@@ -97,10 +97,12 @@ func _select(index: int) -> void:
 
 func _show_cost() -> void:
 	var edition: Dictionary = project.editions[selector.selected]
-	summary.text = "%s $%.2f    %s $%.2f    %s %d\n%s $%d    %s $%.2f" % [
+	var share := tr("Invalid") if is_nan(edition.fraction) else "%.1f%%" % (edition.fraction * 100.0)
+	summary.text = "%s $%.2f    %s $%.2f    %s %d\n%s $%d    %s $%.2f\n%s %s" % [
 		tr("Net change per copy"), edition.price - edition.produce_cost,
 		tr("Manufacturing cost"), edition.produce_cost, tr("Value"), edition.value,
-		tr("Up-front payment"), project.edition_payment, tr("Funds"), ledger.funds]
+		tr("Up-front payment"), project.edition_payment, tr("Funds"), ledger.funds,
+		tr("Purchase share"), share]
 	summary.tooltip_text = tr("Copies prepaid per edition") + " %d" % Editions.PREPAID_COPIES
 	warning.text = tr("You do not have enough money.") if ledger.funds < 0 else ""
 	warning.visible = not warning.text.is_empty()
