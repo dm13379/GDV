@@ -15,6 +15,7 @@ const main = read(join(probes, "main.lua"))
 const anchor = "assert(timeline:getMonth()==3)"
 if (main.split(anchor).length !== 2) throw Error("找不到唯一的第三月检查点")
 const extension = read(join(import.meta.dirname, "extend.lua"))
+const platformProbe = read(join(import.meta.dirname, "platform.lua"))
 function screenProbe() {
   const capture = `
 local function capture(name, redraw)
@@ -31,10 +32,11 @@ end
   return capture + main
     .replace("love.graphics.present()", 'if i == 360 then capture("menu") end\n            love.graphics.present()')
     .replace('record("naming",', 'love.update(1/60)\n    capture("naming", true)\n    record("naming",')
-    .replace(/record\("remaining",[^\r\n]+/, '$&\n    capture("office", true)\n    game.quit()\n    do return end')
+    .replace(/record\("studio",[^\r\n]+/, '$&\n    capture("office", true)\n    game.quit()\n    do return end')
 }
 const scratch = mkdtempSync(join(root, "behavior-run-"))
 const project = join(scratch, "project")
+const platformLog = join(scratch, "platform.txt")
 
 function parse(value) {
   if (value === "true" || value === "false") return value === "true"
@@ -48,13 +50,14 @@ function run(phase) {
   const result = spawnSync(join(source, "runtime/love.exe"), [project], {
     cwd: project, timeout: 90000, encoding: "utf8",
     env: { ...process.env, APPDATA: profile, LOCALAPPDATA: profile, ALSOFT_DRIVERS: "null",
-      GDS_MOD: join(probes, "example"), GDS_PHASE: phase, GDS_TRACE: log, GDS_SCREEN_DIR: scratch }
+      GDS_MOD: join(probes, "example"), GDS_PHASE: phase, GDS_TRACE: log, GDS_SCREEN_DIR: scratch,
+      GDS_PLATFORM: platformLog }
   })
   if (result.error) throw result.error
   const lines = read(log).trimEnd().split(/\r?\n/)
   if (result.status !== 0) throw Error([phase, result.status, result.stderr, ...lines.slice(-15)].join("\n"))
   const expected = phase === "restart" ? restart : phase === "screens" ?
-    baseline.slice(0, baseline.findIndex(line => line.startsWith("remaining|")) + 1) : baseline
+    baseline.slice(0, baseline.findIndex(line => line.startsWith("studio|")) + 1) : baseline
   const observed = phase === "project" ? [...lines.slice(0, baseline.length - 2), ...lines.slice(-2)] : lines
   for (let i = 0; i < Math.max(expected.length, observed.length); i++) {
     if (expected[i] !== observed[i]) throw Error(`${phase} 第 ${i+1} 行差异 ${expected[i]} → ${observed[i]}`)
@@ -65,10 +68,13 @@ function run(phase) {
 try {
   cpSync(join(source, "project"), project, { recursive: true })
   for (const name of ["main.lua", "conf.lua"]) renameSync(join(project, name), join(project, "original_" + name))
-  writeFileSync(join(project, "main.lua"), main.replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
+  writeFileSync(join(project, "main.lua"), main
+    .replace('record("world",', () => 'do\n' + platformProbe + '\nend\n    record("world",')
+    .replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
   cpSync(join(probes, "conf.lua"), join(project, "conf.lua"))
   for (const name of ["save", "reload"]) cpSync(join(probes, name + ".lua"), join(project, name + "_probe.lua"))
   const traces = { trace: run("project"), restart: run("restart") }
+  traces.platform = read(platformLog).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
   mkdirSync(output, { recursive: true })
   for (const [name, rows] of Object.entries(traces)) {
     writeFileSync(join(output, name + ".json"), "[\n  " + rows.map(row => JSON.stringify(row)).join(",\n  ") + "\n]\n")
