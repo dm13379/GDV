@@ -1,7 +1,7 @@
 local C = CorporateCulture
 local conflictWeeks = "corporateCultureConflictWeeks"
 
-local function conflictReason(employee, axis)
+function C.conflictReason(employee, axis)
     if not axis then
         return "整体文化契合度低于 50%"
     end
@@ -17,18 +17,18 @@ end
 local function refusal(employee)
     local accepted, axis = C.match(employee)
     if not accepted then
-        return employee:getFullName() .. " 拒绝加入，" .. conflictReason(employee, axis) .. "。"
+        return employee:getFullName() .. " 拒绝加入，" .. C.conflictReason(employee, axis) .. "。"
     end
 end
 
-local function forced(circulation, employee)
-    return circulation.acceptChanceOverride or employee:getFact(circulation.ALWAYS_ACCEPT_JOB_OFFER_FACT)
+function C.hasOverride(employee)
+    return employeeCirculation.acceptChanceOverride or employee:getFact(employeeCirculation.ALWAYS_ACCEPT_JOB_OFFER_FACT)
 end
 
 -- 普通邀请与收购转签共用同一个概率入口，原版负责后续掷骰。
 local getAcceptChance = employeeCirculation.getAcceptChance
 function employeeCirculation:getAcceptChance(employee)
-    if not forced(self, employee) and not C.match(employee) then
+    if not C.hasOverride(employee) and not C.match(employee) then
         return 0
     end
     return getAcceptChance(self, employee)
@@ -36,7 +36,7 @@ end
 
 local showOfferResultPopup = employeeCirculation.showOfferResultPopup
 function employeeCirculation:showOfferResultPopup(title, contents, employee)
-    if not forced(self, employee) then
+    if not C.hasOverride(employee) then
         local reason = refusal(employee)
         if reason then
             contents = reason
@@ -122,7 +122,7 @@ function C.employeeWeek()
                 notices[#notices + 1] = employee:getFullName() .. " 因连续八周触碰文化底线而离职。"
                 studio:fireEmployee(employee, studio.EMPLOYEE_LEAVE_REASONS.LEFT)
             elseif weeks == 1 or weeks == 7 then
-                notices[#notices + 1] = employee:getFullName() .. " " .. conflictReason(employee, axis)
+                notices[#notices + 1] = employee:getFullName() .. " " .. C.conflictReason(employee, axis)
                     .. "，若不调整，将在 " .. (8 - weeks) .. " 周后离职。"
             end
         else
