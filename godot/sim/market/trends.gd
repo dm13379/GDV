@@ -18,6 +18,7 @@ var themes: Dictionary[String, int] = {}
 var genres: Dictionary[String, int] = {}
 var first_trend_shown := false
 var locked := false
+var draw: Callable
 
 
 func on_month(games: Array[Dictionary], rival_count: int, rng: RandomNumberGenerator) -> void:
@@ -49,12 +50,17 @@ func _advance(category: String, active: Dictionary[String, int], order: Array,
 	return options
 
 
+func _roll(rng: RandomNumberGenerator, low: int, high: int) -> int:
+	var generated := rng.randi_range(low, high)
+	return draw.call(low, high, generated) if draw.is_valid() else generated
+
+
 func _start(category: String, active: Dictionary[String, int], options: Array[String],
 		rng: RandomNumberGenerator) -> bool:
-	if options.is_empty() or active.size() >= 2 or rng.randi_range(1, 100) > 30:
+	if options.is_empty() or active.size() >= 2 or _roll(rng, 1, 100) > 30:
 		return false
-	var id := options[rng.randi_range(0, options.size() - 1)]
-	active[id] = rng.randi_range(15, 36)
+	var id := options[_roll(rng, 1, options.size()) - 1]
+	active[id] = _roll(rng, 15, 36)
 	if not first_trend_shown:
 		first_trend_shown = true
 		popup_requested.emit("New Trend")
