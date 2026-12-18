@@ -42,6 +42,9 @@ var development: Development
 var business: Business
 var annual_goals: AnnualGoals
 var _messages: Array[Dictionary] = []
+var founder_retiring: bool:
+	get:
+		return not _messages.is_empty() and _messages.front().get("founder", false)
 var popup: String:
 	get:
 		return "" if _messages.is_empty() else _messages.front().title
@@ -127,6 +130,7 @@ func _bind() -> void:
 	staff.activity_finished.connect(_activity_finished)
 	staff.activity_proposed.connect(_activity_proposed)
 	staff.retirement_notice.connect(_retirement)
+	staff.founder_retiring.connect(_founder_retirement)
 	market.promotion.connect(_promotion)
 	market.income.connect(finance.post)
 	market.popup_requested.connect(_show)
@@ -155,8 +159,8 @@ func popup_count() -> int:
 	return _messages.size()
 
 
-func _show(title: String, body: String = "", closed: String = "") -> void:
-	_messages.append({"title": title, "body": body, "closed": closed})
+func _show(title: String, body: String = "", closed: String = "", founder: bool = false) -> void:
+	_messages.append({"title": title, "body": body, "closed": closed, "founder": founder})
 	if _messages.size() == 1:
 		clock.pause()
 		clock.break_iteration()
@@ -164,8 +168,12 @@ func _show(title: String, body: String = "", closed: String = "") -> void:
 
 
 func confirm_popup() -> void:
-	if _messages.is_empty() or (popup == NAME_PROMPT and studio_name.is_empty()):
+	if _messages.is_empty() or founder_retiring or (popup == NAME_PROMPT and studio_name.is_empty()):
 		return
+	_close_popup()
+
+
+func _close_popup() -> void:
 	var message: Dictionary = _messages.pop_front()
 	if not message.closed.is_empty():
 		dispatch(message.closed)
@@ -339,6 +347,17 @@ func _retirement(title: String, body: String) -> void:
 		event_posted.emit(body, 1, "staff")
 	else:
 		_show(title, body)
+
+
+func _founder_retirement() -> void:
+	_show(tr("Player Character Retired"), tr("Having steered the company and worked on various game projects for years, you've grown old and have retired.\n\nYour descendant inherits the company, and now you will have to create a new player character."), "", true)
+
+
+func succeed_founder(config: Dictionary) -> bool:
+	if not founder_retiring or not staff.succeed_founder(config):
+		return false
+	_close_popup()
+	return true
 
 
 func _promotion(event: Dictionary) -> void:
