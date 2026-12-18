@@ -191,6 +191,21 @@ func room_size(id: int) -> int:
 func desk_levels() -> Array[int]:
 	return _office.desk_levels()
 
+func desk_offices() -> Array[int]:
+	return _office.desk_offices()
+
+func book_boosts(id: int) -> Dictionary:
+	var person := employees[id]
+	if person.desk < 0:
+		return {}
+	var boosts: Dictionary = _office.book_boosts(desk_offices()[person.desk]).duplicate()
+	if "bookworm" in person.traits:
+		# setBookExperienceGainModifier adds the trait's 1.1 to the initial 1.
+		for skill: String in boosts:
+			if boosts[skill] > 1.0:
+				boosts[skill] *= 2.1
+	return boosts
+
 func set_office(office: RefCounted) -> void:
 	if _office == office:
 		return
@@ -296,7 +311,10 @@ func advance(delta: float, office: RefCounted) -> void:
 		task.interval -= delta * person.efficiency(skill)
 		while task.interval <= 0.0:
 			var gain := minf(person.max_skill_level(skill) * 0.8, person.skills[skill])
-			person.increase_skill(skill, _rng.randi_range(30, 40) + gain * 2.0, 1, "practice_skill")
+			var amount := _rng.randi_range(30, 40) + gain * 2.0
+			if person.skills[skill] < person.max_skill_level(skill):
+				amount *= float(book_boosts(id).get(skill, 1.0))
+			person.increase_skill(skill, amount, 1, "practice_skill")
 			task.remaining -= 1
 			if task.remaining == 0:
 				training.erase(id)
