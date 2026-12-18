@@ -40,6 +40,7 @@ static func _hire(c: Dictionary, cfg: Dictionary, emp: Dictionary, day: float, r
 	emp.id = "%s:%d" % [c.id, c.next_employee]
 	c.next_employee += 1
 	emp.hired = day
+	emp.hire_reputation = c.reputation
 	emp.last_paycheck = day
 	emp.ceo = emp.role == "ceo"
 	emp.funds = emp.get("funds", 0)
