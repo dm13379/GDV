@@ -3,6 +3,7 @@ extends RefCounted
 signal popup_requested(title: String)
 signal income(amount: int, category: String)
 signal sale(project_id: String, money: float, copies: int)
+signal reviewed(game: Dictionary, rating: float)
 signal promotion(event: Dictionary)
 
 const Platforms = preload("res://sim/market/platforms.gd")
@@ -130,6 +131,7 @@ func on_day(year: int, month: int, day: int, rng: RandomNumberGenerator, time: f
 			for review: Dictionary in game.reviews:
 				sum += review.rating
 			game.rating = sum / game.reviews.size()
+			reviewed.emit(game, game.reviews.back().rating)
 			published += 1
 
 
