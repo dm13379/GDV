@@ -1,0 +1,219 @@
+extends RefCounted
+
+const Content = preload("res://sim/development/catalog/registered.gd")
+const Progress = preload("res://sim/development/progress.gd")
+const Reviews = preload("res://sim/development/reviews.gd")
+const Licensing = preload("res://sim/development/engines/licensing.gd")
+const WEIGHTS = preload("res://sim/market/rivals/staff.gd").WEIGHTS
+const Employee = preload("res://sim/staff/employee.gd")
+const Ads = preload("res://sim/market/ads.gd")
+const Popularity = preload("res://sim/market/ads/popularity.gd")
+const FIRST := ["Call of", "Rise of the", "Knights and", "Knights of", "Counter ", "My Wonderful", "Full", "Five Days of", "Need for", "Holy", "Big", "Big Little", "Sea", "Path to", "Hand of", "Deity of", "The Evil", "Streets of", "World of", "Soul of", "Dungeon of", "Den", "Strength & Spells:", "Sword of", "Anonymous", "From God", "Power of", "Dungeons and", "The Oldest Parchments:", "Death to", "Right for", "Zombie", "Universal", "Anime", "Shadow", "Special Service:", "Life is", "Trial of", "Crypt Searcher:", "The Dynasty of", "Day of the", "Avenger Stranger:"]
+const LAST := ["Exile", "Blast", "Terrorism", "Dominator", "God", "Warfare", "Outside", "Impact", "Discord", "Storm", "Dead", "Hexagon", "Destroyer", "Heaven", "Destruction", "Annihilation", "Grace", "Limit", "Intervention", "Origins", "Warrior", "Victory", "Ruin", "Overworld", "Underworld", "Induction", "Sacrifice", "Fusion", "War", "Honor", "Deliverance"]
+
+static func _name(c: Dictionary, companies: Dictionary, rng: RandomNumberGenerator) -> String:
+	if not c.has("series"):
+		var available: Array[String] = []
+		for first: String in FIRST:
+			var titles: Array[String] = []
+			for last: String in LAST:
+				var title := first + " " + last
+				var reserved := false
+				for other: Dictionary in companies.values():
+					if title in other.get("series", {}):
+						reserved = true
+						break
+				if not reserved:
+					titles.append(title)
+			if not titles.is_empty():
+				available.append(titles[rng.randi_range(0, titles.size() - 1)])
+		c.series = {}
+		for i in mini(8, available.size()):
+			c.series[available.pop_at(rng.randi_range(0, available.size() - 1))] = 0
+	var choice: String = c.series.keys()[rng.randi_range(0, c.series.size() - 1)]
+	c.series[choice] += 1
+	return choice if c.series[choice] == 1 else "%s %d" % [choice, c.series[choice]]
+
+static func _pick(options: Dictionary, mastery: Dictionary, trends: Dictionary, rng: RandomNumberGenerator) -> String:
+	var total := 0
+	var limits := {}
+	for id: String in options:
+		total += 101 + int(mastery.get(id, 1.0) * 700) + (150 if trends.get(id, false) else 0)
+		limits[id] = total
+	var roll := rng.randi_range(1, total)
+	for id: String in limits:
+		if roll <= limits[id]:
+			return id
+	return ""
+
+static func _design(c: Dictionary, cfg: Dictionary, game: Dictionary, platforms: RefCounted, rng: RandomNumberGenerator) -> void:
+	var licenses: Array = c.get_or_add("licenses", [])
+	var available: Array = platforms.active.keys()
+	available.sort_custom(func(a: String, b: String) -> bool: return platforms.active[a].users > platforms.active[b].users)
+	for id: String in available:
+		if id in licenses or platforms.active[id].expired or not platforms.catalog.has(id):
+			continue
+		var cost := int(platforms.catalog[id].get("licenseCost", 0))
+		if cost <= c.funds * 0.15:
+			licenses.append(id)
+			c.funds -= cost
+			break
+	var limit := 5 if rng.randi_range(1, 100) <= 30 else 3
+	var maximum := INF
+	var market_scale := 0.0
+	for id: String in available:
+		var scale: float = platforms.max_scale(id)
+		market_scale = maxf(market_scale, scale)
+		if id in licenses and game.platforms.size() < limit and not platforms.active[id].expired:
+			game.platforms.append(id)
+			maximum = minf(maximum, scale)
+			game.platform_difficulty += platforms.active[id].difficulty
+	if game.platforms.is_empty():
+		return
+	var score := 0.0
+	var best := {}
+	for member: Dictionary in c.staff:
+		for field: String in WEIGHTS:
+			var level := int(member.skills.get(field, 0))
+			score += level * WEIGHTS[field]
+			best[field] = maxi(best.get(field, 0), level)
+	var affordable := float(c.funds) / float(c.salaries) * 0.5 if c.salaries > 0 else INF
+	var bonus := maxf(0.0, affordable - 10.0) * 0.5
+	var skill_limit := clampf(score / WEIGHTS.size() / 200.0, 1.0, maximum)
+	game.scale = maxf(1.0, minf(1.0 + bonus, minf(maximum, skill_limit + bonus * 0.5)))
+	var calculated := minf(1.0, game.scale / market_scale) * float(cfg.maximumPrice)
+	game.price = maxf(cfg.minimumPrice, floorf((calculated + 0.01) / 5.0) * 5.0 - 0.01)
+	var tasks: Array[Dictionary] = []
+	var choices: Array[Dictionary] = []
+	var work := 0.0
+	for data: Dictionary in Content.TASKS.values():
+		if data.get("invisible", false) or data.get("category") not in Content.NEW_CATEGORIES:
+			continue
+		if data.get("releaseDate", {}).get("year", 0) > game.year:
+			continue
+		if data.get("totalQuality", 0) > 0 and not data.get("optionalForStandard", false):
+			work += data.totalWork
+		if data.get("minimumLevel", 0) <= best.get(data.get("workField"), 0) and data.get("workAmount", 0) > 0:
+			choices.append(data)
+	var remaining := ceilf(maxf(0.15, work * game.scale / market_scale * 0.9))
+	var budget := floorf(c.funds * 0.5) * 0.5
+
+	var options := {}
+	for category: String in Content.NEW_CATEGORIES:
+		if category in Content.OPTIONAL_CATEGORIES:
+			continue
+		var pool: Array = choices.filter(func(t: Dictionary) -> bool: return t.category == category and t.get("cost", 0) <= budget)
+		if not pool.is_empty():
+			var selected: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+			tasks.append(selected)
+
+			if selected.has("optionCategory"):
+				options[selected.optionCategory] = true
+			remaining -= selected.totalWork
+			budget -= selected.get("cost", 0)
+	while remaining > 0 and not choices.is_empty():
+		var selected: Dictionary = choices.pop_at(rng.randi_range(0, choices.size() - 1))
+		if selected in tasks or selected.get("optionCategory", "") in options or selected.get("cost", 0) > budget:
+			continue
+		tasks.append(selected)
+		if selected.has("optionCategory"):
+			options[selected.optionCategory] = true
+		remaining -= selected.totalWork
+		budget -= selected.get("cost", 0)
+	for data: Dictionary in tasks:
+		c.funds -= data.get("cost", 0)
+	Progress.new().start(game, tasks)
+
+static func _advertise(c: Dictionary, day: float, rng: RandomNumberGenerator) -> void:
+	var game: Dictionary = c.project
+	if game.stage < 3 or game.has("campaign"):
+		return
+	var completed := 0
+	var required := 0
+	for task: Dictionary in game.tasks:
+		if task.stage == 3:
+			completed += task.done
+			required += task.required
+	if completed * 2 < required:
+		return
+	var money := minf(c.funds * 0.65, game.price * 50000.0)
+	var options: Array[String] = []
+	for channel: String in Ads.CHANNELS:
+		if money > Ads.CHANNELS[channel].cost:
+			options.append(channel)
+	game.campaign = []
+	while not options.is_empty() and money > 0.0:
+		var id: String = options.pop_at(rng.randi_range(0, options.size() - 1))
+		var ad: Dictionary = Ads.CHANNELS[id]
+		if money >= ad.cost:
+			money -= ad.cost
+			c.funds -= ad.cost
+			game.campaign.append(id)
+			Popularity.gain(game, ad.base + ad.ratio * c.reputation, c.reputation, day)
+
+static func on_week(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumberGenerator, companies: Dictionary, trends: Dictionary, platforms: RefCounted) -> Dictionary:
+	if not c.project.is_empty():
+		if c.project.finished:
+			return release(c, day)
+		_advertise(c, day, rng)
+		return {}
+	if day < c.get("next_project", 0) or c.staff.is_empty() or platforms == null:
+		return {}
+	var engine := {"features": [], "feature_count": 0, "speed": 1.0}
+	var licensing := Licensing.new()
+	licensing.active_platforms = platforms.active.keys()
+	licensing._fill(engine, 1988 * 12 + floori(day / 20) + 1, 0.8, rng)
+	var game := {
+		"name": _name(c, companies, rng), "dev_type": "new_game", "year": 1988 + floori(day / 240),
+		"genre": _pick(Content.GENRES, c.get_or_add("genre_mastery", {}), trends.get("genres", {}), rng),
+		"theme": _pick(Content.THEMES, c.get_or_add("theme_mastery", {}), trends.get("themes", {}), rng),
+		"audience": Content.AUDIENCES.keys()[rng.randi_range(0, Content.AUDIENCES.size() - 1)],
+		"platforms": [], "platform_difficulty": 0.0, "performance": rng.randi_range(50, 85) / 100.0,
+		"engine_features": {}, "development_speed": engine.speed, "rng_state": rng.state
+	}
+	for id: String in engine.features:
+		game.engine_features[id] = true
+	_design(c, cfg, game, platforms, rng)
+	if not game.platforms.is_empty():
+		c.project = game
+	return {}
+
+static func on_day(c: Dictionary) -> void:
+	if c.project.is_empty() or c.project.finished:
+		return
+	var game: Dictionary = c.project
+	var rng := RandomNumberGenerator.new()
+	rng.state = game.rng_state
+	var progress := Progress.new()
+	Popularity.fade_before_release(game)
+	var employed := {}
+	for member: Dictionary in c.staff:
+		employed[member.id] = true
+	for task: Dictionary in game.tasks:
+		if task.assignee != null and not employed.has(task.assignee):
+			task.assignee = null
+	var employee := Employee.new()
+	for worker: Dictionary in c.staff:
+		var skill := progress.current_skill(game, worker)
+		if skill.is_empty():
+			continue
+		employee.setup(0, worker)
+		var amount := employee.efficiency(skill) * 1.5 / 0.75
+		progress.work(game, worker, amount, rng)
+	game.rng_state = rng.state
+
+static func release(c: Dictionary, day: float) -> Dictionary:
+	var game: Dictionary = c.project
+	game.year = 1988 + floori(day / 240)
+	game.rating = Reviews.new().evaluate(game).rating
+	game.release_day = day
+	game.on_market = true
+	Popularity.gain(game, clampf(c.reputation, 5000.0, 50000.0), c.reputation, day)
+	c.genre_mastery[game.genre] = minf(1.0, c.genre_mastery.get(game.genre, 1.0) + 0.02)
+	c.theme_mastery[game.theme] = minf(1.0, c.theme_mastery.get(game.theme, 1.0) + 0.02)
+	c.games.append(game)
+	if day > c.games[0].release_day + 1200:
+		c.games.pop_front()
+	c.project = {}
+	c.next_project = day + 10
+	return game
