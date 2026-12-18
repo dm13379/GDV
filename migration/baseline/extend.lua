@@ -63,11 +63,51 @@ do
     end
     local research = task:getData("research_task")
     research:setupResearchableTasks()
+    local office = studio:getOwnedBuildings()[1]
+    local grid = game.worldObject:getFloorTileGrid()
+    local _, tiles = office:getTileIndexes()
+    local function purchase(class, targetX, targetY)
+        local preview = objects.create(class)
+        local oldX, oldY = camera.mouseX, camera.mouseY
+        local width, height = grid:getTileSize()
+        local function point(x, y)
+            camera.mouseX = ((x - 0.5) * width - camera.targetX) * camera.scaleX
+            camera.mouseY = ((y - 0.5) * height - camera.targetY) * camera.scaleY
+        end
+        local bestX, bestY, nearest
+        for _, index in ipairs(tiles) do
+            local x, y = grid:convertIndexToCoordinates(index)
+            point(x, y)
+            local distance = (x - targetX)^2 + (y - targetY)^2
+            if (not nearest or distance < nearest) and studio.expansion:canPlaceObject(preview) then
+                bestX, bestY, nearest = x, y, distance
+            end
+        end
+        point(assert(bestX, class), bestY)
+        local x, y = preview:getPlacementCoordinates()
+        assert(studio.expansion:attemptBuyObject(preview))
+        camera.mouseX, camera.mouseY = oldX, oldY
+        record("purchase", class, x, y, preview:getRotation(), studio:getFunds())
+        return x, y
+    end
     local employee, feature
     for _, candidate in ipairs(studio:getEmployees()) do
         record("employee", candidate:getUniqueID(), candidate:hasWorkplace(), candidate:canResearch())
         if candidate:canResearch() then
+            if not candidate:hasWorkplace() then
+                if #employeeAssignment:getValidStudioWorkplaces() == 0 then
+                    local x, y = purchase("workplace", grid:convertIndexToCoordinates(tiles[1]))
+                    local desks = office:getObjectsByClass("workplace")
+                    local desk = desks[#desks]
+                    record("desk", desk.reachable, desk.entranceValid, desk.brightEnough)
+                    if not desk.brightEnough then purchase("light_source", x, y) end
+                end
+                if not candidate:hasWorkplace() then
+                    record("assign_workplace", candidate:getUniqueID(), employeeAssignment:assignEmployeeToFreeWorkplace(candidate))
+                end
+            end
             for _, item in ipairs(research:getResearchableTasks()) do
+                record("eligibility", item.id, item:canResearch(candidate))
                 if item:canResearch(candidate) == true then
                     employee, feature = candidate, item
                     break
