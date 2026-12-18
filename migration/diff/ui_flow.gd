@@ -74,6 +74,14 @@ func _run() -> void:
 	edit.text = studio
 	if not _press("Confirm studio name") or not _press("Yes"):
 		return
+	await process_frame
+	await process_frame
+	while not game.session.popup.is_empty():
+		print("Opening notice: ", game.session.popup)
+		if not _press("OK"):
+			return
+		await process_frame
+		await process_frame
 	await _capture("office")
 	if game.session.studio_name != studio:
 		_fail("Studio name mismatch")
