@@ -1,5 +1,5 @@
 local log = assert(io.open(os.getenv("GDS_TRACE") .. ".trends", "w"))
-for _, draw in ipairs({trends.attemptStartTrend, trends.pickRandomTrend}) do
+for _, draw in ipairs({trends.attemptStartTrend, trends.pickRandomTrend, trends.setupTrendStructure}) do
     local env = getfenv(draw)
     local observed = setmetatable({}, {__index = env.math})
     function observed.random(low, high)
