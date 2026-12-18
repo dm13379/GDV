@@ -1,5 +1,5 @@
 local dir = "research/simulation/"
-local model = dofile(dir .. "model.lua")
+local model = dofile("mods/CorporateCulture/files/cc_model.lua")
 local seed, count = 19372, 8192
 local function csv(name, header)
     local file = assert(io.open(dir .. name .. ".csv", "wb"))

@@ -30,7 +30,7 @@ foreach ($name in 'conf.lua','main.lua') {
 $files = New-Item -ItemType Directory -Force "$work/mods/culture-probe/files"
 New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/culture-probe" | Out-Null
 Copy-Item "$PSScriptRoot/probe.lua" "$files/main.lua"
-Copy-Item "$PSScriptRoot/../simulation/model.lua" $files
+Copy-Item "$PSScriptRoot/../../mods/CorporateCulture/files/cc_model.lua" "$files/model.lua"
 $trace = "$work/trace.tsv"
 $info = [Diagnostics.ProcessStartInfo]::new($exe)
 $info.UseShellExecute = $false
