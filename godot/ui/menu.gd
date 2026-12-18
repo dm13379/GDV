@@ -7,6 +7,20 @@ signal editor_requested
 signal quit_requested
 
 const Campaign := preload("res://sim/campaign.gd")
+const History := preload("save_history.gd")
+const SCENARIOS := {
+	"scenario_back_in_the_game": "SCENARIO_1",
+	"scenario_pay_denbts": "SCENARIO_2",
+	"scenario_ravioli_and_pepperoni": "SCENARIO_3",
+	"scenario_console_domination": "SCENARIO_4",
+	"scenario_developer_commentary": "SCENARIO_DEV_COMMENTARY",
+}
+const RANDOMIZATION := {
+	"randomize_genre_theme": "RANDOMIZE_GENRE_THEME_MATCHING",
+	"randomize_genre_quality": "RANDOMIZE_GENRE_QUALITY_MATCHING",
+	"randomize_platforms": "RANDOMIZE_PLATFORM_STATS",
+	"randomize_starting": "RANDOMIZE_STARTING_GENRES_THEMES",
+}
 const Sheet := preload("res://assets/menu/main_menu.png")
 const FAN := [Rect2(157,305,37,22), Rect2(195,308,34,23), Rect2(348,181,33,23), Rect2(348,205,33,23)]
 const STEAM := [Rect2(356,229,7,14), Rect2(247,287,8,14), Rect2(247,271,9,15), Rect2(348,229,7,16), Rect2(407,181,6,16), Rect2(321,260,7,15)]
@@ -49,6 +63,14 @@ func _ready() -> void:
 	_steam = _sprite(STEAM[0], Vector2(1180,428))
 	_sprite(Rect2(157,328,8,8), Vector2(1164,480))
 	_item(Vector2(1252,576), Rect2(259,181,47,29), Rect2(157,273,48,31), "MAP_EDITOR", editor_requested.emit)
+	var cover := ColorRect.new()
+	cover.color = Color8(0,19,28)
+	cover.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var reveal := create_tween()
+	reveal.tween_property(cover, "color:a", 0.0, 1.0)
+	reveal.tween_callback(cover.queue_free)
 
 
 func _sprite(region: Rect2, at: Vector2, additive := false) -> TextureRect:
@@ -180,14 +202,25 @@ func _choices(parent: Control, items: Array, selected: int) -> OptionButton:
 
 
 func _new_menu() -> void:
+	options = {}
 	var body := _dialog("NEW_GAME_TITLE", Vector2(700,500))
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = SIZE_EXPAND_FILL
 	body.add_child(columns)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 200
+	columns.add_child(left)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.x = 200
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	columns.add_child(scroll)
+	left.add_child(scroll)
+	_label(left, "PLAYTHROUGH_RANDOMIZATION").tooltip_text = "PLAYTHROUGH_RANDOMIZATION_DESC_2"
+	for key: String in RANDOMIZATION:
+		var check := CheckBox.new()
+		check.text = RANDOMIZATION[key]
+		check.add_theme_font_size_override("font_size", 16)
+		check.toggled.connect(func(value: bool) -> void: options[key] = value)
+		left.add_child(check)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(list)
@@ -196,7 +229,9 @@ func _new_menu() -> void:
 	columns.add_child(detail)
 	var controls := HBoxContainer.new()
 	body.add_child(controls)
-	var difficulty := _choices(controls, ["DIFFICULTY_ULTRA_EASY", "DIFFICULTY_VERY_EASY", "DIFFICULTY_EASY", "DIFFICULTY_NORMAL"], 0)
+	var difficulty := _choices(controls, ["DIFFICULTY_ULTRA_EASY", "DIFFICULTY_VERY_EASY", "DIFFICULTY_EASY", "DIFFICULTY_NORMAL"], LEVELS.find(History.default_difficulty()))
+	for index in LEVELS.size():
+		difficulty.get_popup().set_item_tooltip(index, tr("DIFFICULTY_%s_DESCRIPTION" % LEVELS[index].to_upper()))
 	difficulty.custom_minimum_size.x = 200
 	_start = _button(controls, "START_GAME", func() -> void:
 		_close()
@@ -221,6 +256,15 @@ func _new_menu() -> void:
 	controls.add_child(slider)
 	var group := ButtonGroup.new()
 	for mode: Dictionary in Campaign.modes():
+		var key: String = SCENARIOS.get(mode.id, mode.id.to_upper())
+		var title := tr(key)
+		if title != key:
+			mode.title = title.replace("NAME", tr(key + "_NAME"))
+		var description_key := key + ("_DESC" if key == "SCENARIO_DEV_COMMENTARY" else "_DESCRIPTION")
+		var detail_text := tr(description_key)
+		if detail_text != description_key:
+			var data: Dictionary = Campaign.Modes.DATA[mode.id]
+			mode.description = detail_text.replace("YEARS", str(data.playerCharacterFinishAge - data.playerCharacterStartAge))
 		var entry := _button(list, mode.title, _select_mode.bind(mode, detail))
 		entry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		entry.toggle_mode = true
@@ -231,7 +275,9 @@ func _select_mode(mode: Dictionary, detail: VBoxContainer) -> void:
 	for child in detail.get_children():
 		detail.remove_child(child)
 		child.queue_free()
-	options = {}
+	for key: String in options.keys():
+		if not RANDOMIZATION.has(key):
+			options.erase(key)
 	_mode = mode.id
 	_start.disabled = _mode == "freeplay"
 	_label(detail, mode.title).add_theme_font_size_override("font_size", 22)
@@ -244,21 +290,21 @@ func _select_mode(mode: Dictionary, detail: VBoxContainer) -> void:
 	description.size_flags_horizontal = SIZE_EXPAND_FILL
 	if _mode != "freeplay":
 		return
-	options = {"fund_multiplier": 1.0, "starting_employees": true, "retire": true}
-	var maps := _choices(detail, ["STORY_MODE_MAP", "BACK_IN_THE_GAME_MAP", "PAY_DENBTS_MAP", "RAVIOLI_AND_PEPPERONI_MAP", "CONSOLE_DOMINATION_MAP"], -1)
+	options.merge({"fund_multiplier": 1.0, "starting_employees": true, "retire": true})
+	var maps := _choices(detail, ["STORY_MODE_MAP", "BACK_IN_THE_GAME_MAP", "PAY_DENBTS_MAP", "RAVIOLI_AND_PEPPERONI_MAP", "SCENARIO_4_NAME"], -1)
 	maps.text = "SELECT_MAP"
 	maps.item_selected.connect(func(index: int) -> void:
 		options.map = MAPS[index]
 		_start.disabled = not options.has("year")
 	)
 	var years := _choices(detail, YEARS, -1)
-	years.text = "Select starting year"
+	years.text = "SELECT_STARTING_YEAR"
 	years.item_selected.connect(func(index: int) -> void:
 		options.year = YEARS[index]
 		_start.disabled = not options.has("map")
 	)
 	var funding := _choices(detail, ["25%", "50%", "75%", "100%", "110%", "120%"], 3)
-	funding.tooltip_text = "Starting funds"
+	funding.tooltip_text = "SELECT_STARTING_FUNDS"
 	funding.item_selected.connect(func(index: int) -> void: options.fund_multiplier = FUNDS[index])
 	for field: String in ["starting_employees", "retire"]:
 		var check := CheckBox.new()
@@ -268,11 +314,14 @@ func _select_mode(mode: Dictionary, detail: VBoxContainer) -> void:
 		detail.add_child(check)
 
 
-func _load_menu() -> void:
-	var body := _dialog("LOAD_GAME", Vector2(560,420))
+func _load_menu(folder := "user://") -> void:
+	var snapshots := folder != "user://"
+	var body := _dialog("SELECT_SNAPSHOT" if snapshots else "LOAD_GAME", Vector2(740,480))
+	if snapshots:
+		_button(body, "LOAD_GAME", _switch_folder.bind("user://"))
 	var saves: Array[String] = []
-	for file in DirAccess.get_files_at("user://"):
-		var path := "user://".path_join(file.trim_suffix(".bak"))
+	for file in DirAccess.get_files_at(folder):
+		var path := folder.path_join(file.trim_suffix(".bak"))
 		if path.ends_with(".save") and not saves.has(path):
 			saves.append(path)
 	if saves.is_empty():
@@ -292,34 +341,78 @@ func _load_menu() -> void:
 		list.add_child(row)
 		var saved := path if FileAccess.file_exists(path) else path + ".bak"
 		var date := Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(saved), true)
-		var button := _button(row, "%s    %s UTC" % [path.get_file(), date], func() -> void:
+		if FileAccess.file_exists(path + ".png"):
+			var image := Image.load_from_file(path + ".png")
+			if image and not image.is_empty():
+				var preview := TextureRect.new()
+				preview.texture = ImageTexture.create_from_image(image)
+				preview.custom_minimum_size = Vector2(192,108)
+				preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				row.add_child(preview)
+		var info := ConfigFile.new()
+		var title := "%s\n%s UTC" % [path.get_file(), date]
+		if FileAccess.file_exists(path + ".cfg"):
+			var result := info.load(path + ".cfg")
+			if result == OK:
+				title += "\n%s   %d   $%d" % [info.get_value("save","studio"), info.get_value("save","year"), info.get_value("save","funds")]
+			else:
+				push_error("%s.cfg — %s" % [path, error_string(result)])
+		var button := _button(row, title, func() -> void:
 			_close()
 			load_game.emit(path)
 		)
 		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		_button(row, "DELETE_SAVEFILE", _delete_prompt.bind(path))
+		var actions := VBoxContainer.new()
+		row.add_child(actions)
+		var id: String = info.get_value("save", "playthrough_id", "")
+		var related := ""
+		if not snapshots and id.length() == 32 and id.is_valid_hex_number(false):
+			var subfolder := History.snapshot_folder(id)
+			if DirAccess.dir_exists_absolute(subfolder) and not DirAccess.get_files_at(subfolder).is_empty():
+				related = subfolder
+				_button(actions, "LOAD_SNAPSHOT", _switch_folder.bind(related))
+		_button(actions, "DELETE_SAVEFILE", _delete_prompt.bind(path, folder, related))
 
 
-func _delete_prompt(path: String) -> void:
+func _switch_folder(folder: String) -> void:
+	_close()
+	_load_menu(folder)
+
+
+func _delete_prompt(path: String, folder: String, related: String) -> void:
 	var dialog := ConfirmationDialog.new()
-	dialog.title = "DELETE_SAVEFILE_TITLE"
-	dialog.dialog_text = tr("DELETE_SAVEFILE_DESC") + "\n" + path.get_file()
+	var snapshot := folder != "user://"
+	dialog.title = "DELETE_SNAPSHOT_SAVEFILE_TITLE" if snapshot else "DELETE_SAVEFILE_TITLE"
+	dialog.dialog_text = tr("DELETE_SNAPSHOT_SAVEFILE_DESC" if snapshot else "DELETE_SAVEFILE_DESC") + "\n" + path.get_file()
 	_modal.add_child(dialog)
 	dialog.canceled.connect(dialog.queue_free)
-	dialog.confirmed.connect(func() -> void:
-		for file: String in [path + ".bak", path]:
-			if FileAccess.file_exists(file):
-				var result := DirAccess.remove_absolute(file)
-				if result != OK:
-					var error := AcceptDialog.new()
-					error.dialog_text = error_string(result)
-					_modal.add_child(error)
-					error.popup_centered()
-					return
-		_close()
-		_load_menu()
-	)
+	dialog.confirmed.connect(_delete_files.bind(path, folder, ""))
+	if not related.is_empty():
+		dialog.add_button(tr("DELETE_SAVEFILE_AND_SNAPSHOTS"), true, "all")
+		dialog.custom_action.connect(func(_action: StringName) -> void:
+			dialog.hide()
+			_delete_files(path, folder, related)
+		)
 	dialog.popup_centered()
+
+
+func _delete_files(path: String, folder: String, related: String) -> void:
+	var files: Array[String] = []
+	if not related.is_empty():
+		for file in DirAccess.get_files_at(related):
+			if file.ends_with(".save") or file.ends_with(".save.bak") or file.ends_with(".save.cfg") or file.ends_with(".save.png"):
+				files.append(related.path_join(file))
+	files.append_array([path + ".bak", path, path + ".cfg", path + ".png"])
+	for file in files:
+		if FileAccess.file_exists(file):
+			var result := DirAccess.remove_absolute(file)
+			if result != OK:
+				var error := AcceptDialog.new()
+				error.dialog_text = error_string(result)
+				_modal.add_child(error)
+				error.popup_centered()
+				return
+	_switch_folder(folder)
 
 
 func _credits() -> void:
