@@ -5,6 +5,8 @@ signal published(game: Dictionary)
 signal cancelled(game: Dictionary)
 signal ready_to_release(game: Dictionary)
 signal engine_started(title: String, mode: String)
+signal initial_finish(game: Dictionary)
+signal notable_engine(title: String, body: String)
 
 const Catalog = preload("res://sim/development/catalog.gd")
 const PRICES = Catalog.PRICE_POINTS
@@ -33,6 +35,11 @@ var released: Dictionary[int, Dictionary] = {}
 var dev_speed_multiplier := 1.0
 var _next_id := 1
 var _last_day: int
+var quietly_notify_of_new_engines: bool:
+	get:
+		return engines.licensing.quiet_notifications
+	set(value):
+		engines.licensing.quiet_notifications = value
 var researched: Array:
 	get:
 		return research.researched
@@ -51,6 +58,7 @@ func bind(team: RefCounted, ledger: RefCounted, sales: RefCounted, random: Rando
 	_last_day = floori(clock.time)
 	dev_speed_multiplier = setup.get("dev_speed_multiplier", 1.0)
 	finance.engine_sale_due.connect(_engine_income)
+	engines.licensing.released.connect(_engine_release)
 	engines.licensing.active_platforms = market.platforms.active.keys()
 	var title: String = setup.get("engine_name", "")
 	if not title.is_empty():
@@ -59,6 +67,17 @@ func bind(team: RefCounted, ledger: RefCounted, sales: RefCounted, random: Rando
 	engines.licensing.generate(setup.get("engine_count", 0), clock.year, clock.month, clock.time, rng)
 	research.setup(clock.year, clock.month, setup.get("randomize_starting", false), rng, setup.get("unlock_tech", false))
 	reviews.setup(setup, rng)
+
+
+func _engine_release(title: String, sequel: bool, feature: String) -> void:
+	if not sequel or feature.is_empty():
+		return
+	var technology: Dictionary = engines.catalog[feature]
+	var detail: String = technology.get("notableFeatureText",
+		tr("One notable feature that this engine has is 'NOTABLE_FEATURE', which is new tech.").replace("NOTABLE_FEATURE", technology.display))
+	var body := tr("NEW_ENGINE has been released.IS_SEQUEL NOTABLE_FEATURES")
+	body = body.replace("NEW_ENGINE", title).replace("IS_SEQUEL", tr(" The engine is a large update to their previous engine."))
+	notable_engine.emit(tr("New Engine Available"), body.replace("NOTABLE_FEATURES", detail))
 
 
 func _engine_income() -> void:
