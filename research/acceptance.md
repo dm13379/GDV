@@ -1,9 +1,12 @@
 # 正式 MOD 实机验收
 
-在 Windows 工作区根目录执行以下命令。第一条运行正式 MOD，后两条复跑原型和模拟，三条均已通过。环境、隔离目录和宿主依赖见 [加载说明](loading.md)。[实机记录](runtime/acceptance.tsv) 最后一行为 complete。截图保存在本次输出的 trace.tsv 旁，未提交。
+在 Windows 工作区根目录依次执行以下命令。前两条分别运行英文和中文正式 MOD，后两条用于复跑此前已通过的原型和模拟。环境、隔离目录和宿主依赖见 [加载说明](loading.md)。截图保存在各次输出的 trace.tsv 旁，未提交。
+
+双语验收中，[英文记录](runtime/acceptance.tsv) 和[中文记录](runtime/acceptance-cn.tsv) 分别确认游戏加载了 `en` 和 `cn`，都以 `complete` 结束。两轮的招聘、粉丝、读档和经营结果一致。核对 1280 × 720 截图时，两种语言的文化设置、求职者和员工详情、离职预警及通知均完整显示，英文按钮 `Lean In-app sales` 未截断。两轮各自存读档，未跨语言互读，也未实测第三种游戏语言。
 
 ```powershell
-pwsh -File research/runtime/run.ps1 -Acceptance
+pwsh -File research/runtime/run.ps1 -Acceptance -Language en
+pwsh -File research/runtime/run.ps1 -Acceptance -Language cn
 pwsh -File research/runtime/run.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File research/simulation/run.ps1
 ```

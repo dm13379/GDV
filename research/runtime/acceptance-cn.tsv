@@ -1,0 +1,22 @@
+loaded	1.1.2.3	LuaJIT 2.0.5	1
+language	cn
+profile	4/-0.74364561575635,0.1198065933398,-0.10324932360242,1/1,1,1,2/-1,-1,-1,0.5	87
+promotion	22.5	1228.5	356	0	183	0	356	0	356	0
+quality	17.5	1579.5	0	356	0	529	0	356	0	356
+retention	356	329.745	26.255
+offer	1	-0.5,0,0,1	87	true
+offer	1	0.5,0,0,-1	0	false
+offer	1	-0.5,0,0,1	87	true
+drive	2	0.90665969346029	1
+restored	3.65625,1.25,3.75,1.25,2.5,2.5,0,4.75	0
+conflict	1	1	true
+conflict	2	2	true
+conflict	3	3	true
+conflict	4	4	true
+conflict	5	5	true
+conflict	6	6	true
+conflict	7	7	true
+conflict	8	0	false
+business	400000	408300	1
+timeline	0	1	2	400000
+complete
