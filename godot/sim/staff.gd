@@ -19,6 +19,7 @@ var job_accept_chance: float = -1.0
 var floors: Dictionary = {}
 var activities := Activities.new()
 var employees: Dictionary[int, Employee] = {}
+var founder: Employee
 var candidates: Dictionary[int, Employee] = {}
 var offers: Array[int] = []
 var teams: Dictionary[int, String] = {1: "Team 1"}
@@ -41,6 +42,9 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 	bind_rng(rng)
 	salary_multiplier = multiplier
 	job_accept_chance = scenario.get("job_accept_chance", -1.0)
+	# New games create the visible roles' applicants before the studio owner.
+	for role: String in Recruitment.ROLES:
+		add_candidate(recruitment.generate(rng, role))
 	var player := recruitment.player_config(rng)
 	player.age = scenario.get("player_age", player.age)
 	player.learning_speed = scenario.get("learning_multiplier", 3.0)
@@ -50,8 +54,6 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 	employ(player)
 	for person: Dictionary in scenario.get("employees", []):
 		employ(recruitment.generate(rng, person.role, 0, 1988, 1, 8, person.level))
-	for role: String in Recruitment.ROLES:
-		add_candidate(recruitment.generate(rng, role))
 
 func bind_rng(rng: RandomNumberGenerator) -> void:
 	_rng = rng
@@ -88,6 +90,8 @@ func employ(config: Dictionary) -> int:
 func _join(person: Employee) -> void:
 	var id := person.id
 	employees[id] = person
+	if person.player:
+		founder = person
 	person.team = 1
 	person.hired = _day
 	floors[id] = 1
@@ -421,6 +425,8 @@ func restore(data: Dictionary) -> void:
 		var person := Employee.new()
 		person.restore(state.employees[id])
 		employees[id] = person
+		if person.player:
+			founder = person
 	for id: int in state.candidates:
 		var person := Employee.new()
 		person.restore(state.candidates[id])

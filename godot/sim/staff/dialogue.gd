@@ -163,7 +163,7 @@ func respond(id: int, approve: bool, always: bool = false) -> bool:
 			var reason := reasons[id]
 			reasons.erase(id)
 			if not approve and reason != "frustration":
-				var player: Employee = staff.employees[1]
+				var player: Employee = staff.founder
 				var late := reason == "unpaid"
 				var chance := float(player.attributes.charisma) * (4 if late else 6)
 				chance += float(player.knowledge.get("public_speaking", 0)) * 0.02

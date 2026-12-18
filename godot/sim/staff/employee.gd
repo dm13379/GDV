@@ -117,7 +117,7 @@ func new_salary() -> int:
 	return finalize_salary(calculate_salary())
 
 func calculate_salary() -> float:
-	if player:
+	if player or role == "ceo":
 		return 0.0
 	# The original sort ranks development first for jackofalltrades (migration/staff).
 	var main: String = "development" if role == "jackofalltrades" else Recruitment.MAIN_SKILL[role]
@@ -125,7 +125,7 @@ func calculate_salary() -> float:
 	return (75 * level + skill_factor + 15 * int(skills.development)) * salary_multiplier * 0.8
 
 func finalize_salary(variable: float) -> int:
-	if player:
+	if player or role == "ceo":
 		return 0
 	return roundi((variable + base_salary + salary_offset) / 5.0 * difficulty_salary) * 5
 
