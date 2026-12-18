@@ -31,3 +31,11 @@ patch('engine/json.lua',[
   ['tonumber(lo_surrogate, 16)', 'tonumber(lo_surrogate, 16)\n\t\t\t\t\telse\n\t\t\t\t\t\t-- 保留原字节码的分支边界，未匹配时沿用原码点。']
 ])
 
+patch('game/workshop.lua',[
+  ['SCENARIO = "scenario",\n\tGAMEPLAY = "gameplay",\n\tOBJECTS = "objects",\n\tGRAPHICS = "graphics",', 'GRAPHICS = "graphics",\n\tGAMEPLAY = "gameplay",\n\tOBJECTS = "objects",\n\tSCENARIO = "scenario",'],
+  ['font = "pix20",\n\t\ttext = _T("WORKSHOP_PUBLISH_NEW_DESC", "Publish a new addon to the Steam Workshop")', 'text = _T("WORKSHOP_PUBLISH_NEW_DESC", "Publish a new addon to the Steam Workshop"),\n\t\tfont = "pix20"'],
+  ['font = "pix20",\n\t\twrapWidth = 350,\n\t\ttext = _T("FAILED_TO_LOAD_DESCRIPTION", "These mods have failed to load due to an incorrectly set-up mod folder. (main.lua not found)")', 'text = _T("FAILED_TO_LOAD_DESCRIPTION", "These mods have failed to load due to an incorrectly set-up mod folder. (main.lua not found)"),\n\t\tfont = "pix20",\n\t\twrapWidth = 350'],
+  ['self.modUploadData = {\n\t\ttitle = _T("MY_MOD"', 'self.modUploadData = {\n\t\t-- 显式 nil 重建 TDUP 空模板，原始写法不可知。\n\t\tnil,\n\t\ttitle = _T("MY_MOD"']
+])
+
+
