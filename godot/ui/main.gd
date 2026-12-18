@@ -9,6 +9,7 @@ const Preferences = preload("preferences.gd")
 const Projects = preload("projects.gd")
 const StaffPanel = preload("staff.gd")
 const Business = preload("business.gd")
+const EventBox = preload("event_box.gd")
 
 var preferences := Preferences.new()
 var history := preload("save_history.gd").new()
@@ -16,6 +17,7 @@ var session: Session
 var world: Control
 var office: Office
 var hud: Hud
+var events: EventBox
 var modal: Control
 var dismiss: Callable
 var save_preview: Image
@@ -49,6 +51,7 @@ func _main_menu() -> void:
 	session = null
 	office = null
 	hud = null
+	events = null
 	preferences.switch(false)
 	var menu := Menu.new()
 	menu.new_game.connect(func(mode: String, difficulty: String, seed_value: int) -> void:
@@ -102,12 +105,25 @@ func _enter(game: Session) -> void:
 	hud.bind(game, office)
 	hud.action.connect(_action)
 	hud.speed_requested.connect(_speed)
+	events = EventBox.new()
+	world.add_child(events)
+	events.bind(game)
+	events.action.connect(_action)
 	var guidance := preload("tutorial_guidance.gd").new()
 	_cover(world, guidance)
 	guidance.bind(game.campaign.objectives, self)
 	history.enabled = preferences.config.get_value("game", "snapshots", true)
 	history.bind(game, self)
+	history.snapshot_saved.connect(events.post.bind(tr("SNAPSHOT_SAVED")))
 	_show_event()
+	var cover := ColorRect.new()
+	cover.color = Color8(0, 19, 28)
+	cover.mouse_filter = MOUSE_FILTER_IGNORE
+	cover.z_index = 100
+	_cover(world, cover)
+	var reveal := cover.create_tween()
+	reveal.tween_property(cover, "color:a", 0.0, 1.0)
+	reveal.tween_callback(cover.queue_free)
 
 func _process(delta: float) -> void:
 	if session and not modal and not office.library_open():
@@ -136,14 +152,7 @@ func _autosave(delta: float) -> void:
 		_notice(tr("Autosave"), error_string(result))
 		return
 	history.saved(path)
-	var toast := Label.new()
-	toast.text = "Game has been auto-saved."
-	toast.position = Vector2(18, 68)
-	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	world.add_child(toast)
-	var fade := toast.create_tween()
-	fade.tween_property(toast, "modulate:a", 0.0, 1.0).set_delay(2.0)
-	fade.tween_callback(toast.queue_free)
+	events.post(tr("GAME_AUTOSAVED"))
 
 func _speed(value: int) -> void:
 	if not session.clock.can_adjust_speed or session.clock.paused or office.panel.visible:
@@ -180,12 +189,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 				if command == "toggle_time":
 					_speed(0)
 				elif command == "timeline":
-					_overlay(_close_panel)
-					var timeline := preload("timeline.gd").new()
-					timeline.name = "Timeline"
-					_cover(modal, timeline)
-					timeline.closed.connect(_close_panel)
-					timeline.bind(session)
+					_action("timeline")
 				elif not command.is_empty():
 					hud.command(command)
 
@@ -203,6 +207,22 @@ func _action(id: String) -> void:
 		return
 	_overlay(_close_panel)
 	match id:
+		"timeline":
+			var timeline := preload("timeline.gd").new()
+			timeline.name = "Timeline"
+			_cover(modal, timeline)
+			timeline.closed.connect(_close_panel)
+			timeline.bind(session)
+		"preferences":
+			var settings := preload("office_preferences.gd").new()
+			_cover(modal, settings)
+			settings.closed.connect(_close_panel)
+			settings.bind(session)
+		"objectives":
+			var objectives := preload("objectives.gd").new()
+			_cover(modal, objectives)
+			objectives.closed.connect(_close_panel)
+			objectives.bind(session)
 		"staff", "job_seekers":
 			var staff := StaffPanel.new()
 			_cover(modal, staff)
@@ -216,13 +236,17 @@ func _action(id: String) -> void:
 			projects.closed.connect(_close_panel)
 			projects.platforms_requested.connect(_action.bind("platforms"))
 			projects.bind(session)
-		"business", "platforms":
+		"business", "platforms", "conventions", "rivals":
 			var business := Business.new()
 			_cover(modal, business)
 			business.closed.connect(_close_panel)
 			business.bind(session)
 			if id == "platforms":
 				business.open_platforms()
+			elif id == "conventions":
+				business.open_conventions()
+			elif id == "rivals":
+				business.open_rivals()
 
 func _overlay(close: Callable) -> void:
 	_clear_modal()

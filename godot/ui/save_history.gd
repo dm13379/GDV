@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal snapshot_saved
+
 const Session := preload("res://sim/session.gd")
 const HISTORY := "user://campaigns.cfg"
 
@@ -39,6 +41,7 @@ func _after_update(_delta: float, _simulated: float) -> void:
 		result = game.save_game(path)
 	if result == OK:
 		saved(path)
+		snapshot_saved.emit()
 	else:
 		push_error("%s — %s" % [path, error_string(result)])
 
