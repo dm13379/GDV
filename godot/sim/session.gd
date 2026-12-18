@@ -9,6 +9,7 @@ const Finance = preload("res://sim/finance.gd")
 const Staff = preload("res://sim/staff.gd")
 const Office = preload("res://sim/office.gd")
 const Market = preload("res://sim/market.gd")
+const AutoInterview = preload("res://sim/market/ads/auto_interview.gd")
 const Campaign = preload("res://sim/campaign.gd")
 const Development = preload("res://sim/development.gd")
 const Business = preload("res://sim/business.gd")
@@ -124,6 +125,9 @@ func _bind() -> void:
 	staff.offer_sent.connect(_offer_sent)
 	staff.offer_resolved.connect(_offer_resolved)
 	staff.activity_finished.connect(_activity_finished)
+	staff.activity_proposed.connect(_activity_proposed)
+	staff.retirement_notice.connect(_retirement)
+	market.promotion.connect(_promotion)
 	market.income.connect(finance.post)
 	market.popup_requested.connect(_show)
 	market.platforms.dev_stage_set.connect(_platform_stage)
@@ -131,6 +135,8 @@ func _bind() -> void:
 	market.rivals.event.connect(_rival_event)
 	development.started.connect(_started)
 	development.ready_to_release.connect(_ready_to_release)
+	development.initial_finish.connect(_initial_finish)
+	development.notable_engine.connect(_show)
 	development.engine_started.connect(_engine_started)
 	development.published.connect(_published)
 	development.engines.completed.connect(_engine_completed)
@@ -201,6 +207,7 @@ func _day() -> void:
 
 
 func _week() -> void:
+	staff.on_week(development)
 	market.mmo.owned_capacity = office.server_capacity()
 	var people: Array[Dictionary] = []
 	for person: RefCounted in staff.employees.values():
@@ -216,8 +223,9 @@ func _week() -> void:
 func _month() -> void:
 	var paid := finance.first_payment_done
 	finance.close_month(clock.month, office.monthly_costs(staff.employees), staff.salaries(clock.time))
-	staff.on_month(rng, finance.unpaid_from, clock.time, paid)
+	staff.on_month(rng, finance.unpaid_from, clock.time, paid, preferences.auto_activity)
 	market.on_month(rng)
+	development.quietly_notify_of_new_engines = preferences.quiet_engines
 	development.on_month()
 	business.on_month()
 	dispatch("month")
@@ -233,8 +241,8 @@ func _bill_servers() -> void:
 		finance.post(-rent, "server_expenses")
 
 
-func schedule_activity(id: String) -> bool:
-	var cost := staff.activities.schedule(id, clock.time, staff.employees, rng, int(finance.funds))
+func schedule_activity(id: String, auto: bool = false) -> bool:
+	var cost := staff.activities.schedule(id, clock.time, staff.employees, rng, int(finance.funds), auto)
 	if cost == 0:
 		return false
 	finance.post(-cost, "activities")
@@ -320,6 +328,23 @@ func _activity_finished(result: Dictionary) -> void:
 	dispatch("activities.EVENTS.ACTIVITY_FINISHED", result)
 
 
+func _activity_proposed(id: String) -> void:
+	if preferences.auto_activity and schedule_activity(id, true):
+		return
+	event_posted.emit(tr("Team-building activity proposed") + " · " + id.capitalize(), 1, "staff")
+
+
+func _retirement(title: String, body: String) -> void:
+	if preferences.skip_retire:
+		event_posted.emit(body, 1, "staff")
+	else:
+		_show(title, body)
+
+
+func _promotion(event: Dictionary) -> void:
+	AutoInterview.handle(event, self)
+
+
 func _offer_resolved(id: int, accepted: bool) -> void:
 	if accepted:
 		dispatch("studio.EVENTS.EMPLOYEE_HIRED", {"role": staff.employees[id].role, "player": true})
@@ -356,6 +381,13 @@ func _published(game: Dictionary) -> void:
 
 func _ready_to_release(game: Dictionary) -> void:
 	dispatch("gameProject.EVENTS.REACHED_RELEASE_STATE", game)
+
+
+func _initial_finish(game: Dictionary) -> void:
+	if preferences.stop_time_on_game_finish:
+		clock.set_speed(0)
+		clock.break_iteration()
+	dispatch("gameProject.EVENTS.INITIAL_FINISH", game)
 
 
 func _engine_started(title: String, kind: String) -> void:
