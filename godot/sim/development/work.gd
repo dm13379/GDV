@@ -31,20 +31,54 @@ func worker(dev: RefCounted, person: Employee, delta: float) -> Dictionary:
 
 
 func work_points(dev: RefCounted, person: Employee, skill: String, delta: float) -> float:
-	var engine: bool = dev.engines.active.get("team") == person.team
-	var group: Array = dev.staff.team_members(person.team)
-	var management := 1.0 - clampf((60.0 - person.drive) / 40.0, 0.0, 1.0) * 0.4
-	for manager: Employee in group:
-		if manager.role != "manager" or not dev.staff.available(manager.id):
-			continue
-		var level := float(manager.skills.management)
-		var capacity := ceili(3.0 + level * 0.6)
-		var attribute_boost: float = (manager.attributes.vision + manager.attributes.charisma) * 0.025
-		var boost := minf(1.0, level / 100.0) * 2.25 * 0.2 + attribute_boost * 0.1
-		management = maxf(1.0, 1.0 + boost - maxi(0, group.size() - capacity) * 0.02)
-		break
+	var engine: bool = dev.engines.projects.has(person.team)
+	var manager: int = dev.staff.management.assignments.get(person.team, 0)
+	var management := 1.0
+	if not dev.staff.available(manager) and "autonomous" not in person.traits:
+		management -= clampf((60.0 - person.drive) / 40.0, 0.0, 1.0) * 0.4
 	var speed := person.efficiency(skill, "engine" if engine else "game", dev.staff.room_size(person.id))
 	return delta * speed * dev.dev_speed_multiplier * dev.staff.team_efficiency(person.team) * management
+
+
+func _office_efficiency(staff: RefCounted, members: Array, desks: Array[int]) -> float:
+	var offices: Dictionary = {}
+	var reduction := 0.0
+	var divider := 1.0
+	for person: Employee in members:
+		if person.desk >= 0 and person.desk < desks.size():
+			offices[desks[person.desk]] = true
+		if person.role == "manager":
+			reduction += staff.management.capacity(staff, person.id) * 0.6
+			if "workaholic" in person.traits:
+				divider += 0.2
+	if offices.size() <= 1:
+		return 1.0
+	var distance := (0.05 + (offices.size() - 2) * 0.02) / divider
+	var count := float(members.size())
+	if reduction > 0.0:
+		count = maxf(0.0, count - 1.0 - reduction)
+	return maxf(0.6, 1.0 - distance - count * 0.007)
+
+
+func _familiarity(project: Dictionary, members: Array, now: float) -> Dictionary:
+	var history: Dictionary = project.get_or_add("familiarity", {})
+	var work := int(project.get("finished_work", project.get("work", 0)))
+	var current: Dictionary = {}
+	for person: Employee in members:
+		var record: Dictionary = history.get_or_add(person.id, {
+			"factor": 0.8 if work == 0 else 0.3, "time": now, "work": work, "active": true
+		})
+		if not record.active:
+			var absence := maxf(0.0, now - 10.0 - record.time) * 0.7 / 240.0
+			record.factor = maxf(0.3, record.factor - (work - record.work) * 0.00023333333333333333 - absence)
+		elif ceili(now) > ceili(record.time):
+			record.factor = minf(1.0, record.factor + 0.02)
+		record.time = now
+		record.work = work
+		current[person.id] = record.factor
+	for id: int in history:
+		history[id].active = current.has(id)
+	return current
 
 
 func _train(dev: RefCounted, task: Dictionary, person: Employee, delta: float, count: int) -> void:
@@ -115,10 +149,12 @@ func _assign(dev: RefCounted, project: Dictionary, members: Array, levels: Array
 	return assigned
 
 
-func _advance_project(dev: RefCounted, project: Dictionary, engine: bool, delta: float, levels: Array[int]) -> void:
+func _advance_project(dev: RefCounted, project: Dictionary, engine: bool, delta: float, levels: Array[int], desks: Array[int]) -> void:
 	if engine and not project.has("tasks"):
 		_engine_tasks(dev, project)
 	var members: Array = dev.staff.team_members(project.team)
+	var familiarity := _familiarity(project, members, dev.clock.time)
+	var offices := _office_efficiency(dev.staff, members, desks)
 	var assigned := _assign(dev, project, members, levels)
 	var ready: bool = project.get("ready", false)
 	for person: Employee in members:
@@ -128,7 +164,7 @@ func _advance_project(dev: RefCounted, project: Dictionary, engine: bool, delta:
 		var skill: String = task.data.workField
 		if task.delay <= delta:
 			_train(dev, task, person, delta, members.size())
-		var points := work_points(dev, person, skill, delta)
+		var points: float = work_points(dev, person, skill, delta) * familiarity[person.id] * offices
 		if engine:
 			task.delay -= delta
 			if task.delay > 0.0:
@@ -151,16 +187,18 @@ func _advance_project(dev: RefCounted, project: Dictionary, engine: bool, delta:
 				input.team_skill_boost = extra * delta / points
 			dev.flow.work(project, input, points, dev.rng)
 	if engine and project.work == project.required:
-		dev.engines.finish(engine_staff(dev, project.team), dev.rng)
+		dev.engines.finish(engine_staff(dev, project.team), dev.rng, project.team)
 	elif not engine and not ready and project.ready:
 		dev.ready_to_release.emit(project)
 
 
 func advance(dev: RefCounted, delta: float) -> void:
-	if delta <= 0.0 or (dev.active.is_empty() and dev.engines.active.is_empty()):
+	if delta <= 0.0 or (dev.games.is_empty() and dev.engines.projects.is_empty()):
 		return
 	var levels: Array[int] = dev.staff.desk_levels()
-	if not dev.engines.active.is_empty():
-		_advance_project(dev, dev.engines.active, true, delta, levels)
-	if not dev.active.is_empty() and not dev.active.finished:
-		_advance_project(dev, dev.active, false, delta, levels)
+	var desks: Array[int] = dev.staff.desk_offices()
+	for team: int in dev.engines.projects.keys():
+		_advance_project(dev, dev.engines.projects[team], true, delta, levels, desks)
+	for game: Dictionary in dev.games.values():
+		if not game.finished:
+			_advance_project(dev, game, false, delta, levels, desks)
