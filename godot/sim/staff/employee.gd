@@ -15,6 +15,20 @@ const BOOSTS := {
 	"testing": {"vision": 0.2, "intelligence": 0.2}
 }
 const WITHOUT_MASTERY := {"development": 1.0, "teamwork": 0.2, "testing": 0.2}
+const INTEREST_KNOWLEDGE := {
+	"firearms": {"firearms": Vector2(2, 3)},
+	"martialarts": {"fighting": Vector2(1, 3)},
+	"milsim": {"firearms": Vector2(1, 1), "military_jargon": Vector2(1, 2)},
+	"parkour": {"parkour": Vector2(1, 3)},
+	"hunting": {"stealth": Vector2(1, 3), "firearms": Vector2(1, 1), "survival": Vector2(0, 1)},
+	"photography": {"photography": Vector2(1, 3)},
+	"public_speaking": {"public_speaking": Vector2(1, 3)},
+	"medieval_fighting": {"medieval_fighting": Vector2(1, 3)},
+	"machine_learning": {"machine_learning": Vector2(1, 3)},
+	"abstract_art": {"stylizing": Vector2(1, 3)},
+	"primitive_technology": {"survival": Vector2(1, 3), "primitive_technology": Vector2(1, 2)},
+	"auto_racing": {"vehicles": Vector2(1, 3)}
+}
 const SPEED := {
 	"hyper": 1.15, "perfectionist": 0.85, "bug_magnet": 0.9,
 	"procrastinator": 0.95, "unmotivated": 0.9, "lazy": 0.85, "slacker": 0.8
@@ -35,6 +49,7 @@ var salary_offset: float
 var difficulty_salary: float
 var funds: int
 var age: int
+var appearance: Dictionary
 var retirement_age: int
 var traits: Array[String] = []
 var female: bool
@@ -68,6 +83,7 @@ func setup(person_id: int, config: Dictionary) -> void:
 	desk = config.get("desk", -1)
 	funds = config.get("funds", 0)
 	age = config.get("age", 0)
+	appearance = config.get("appearance", {}).duplicate(true)
 	retirement_age = config.get("retirement_age", 65)
 	traits.assign(config.get("traits", []))
 	female = config.get("female", false)
@@ -101,6 +117,7 @@ func snapshot() -> Dictionary:
 		"nationality": nationality, "hired": hired, "rival_cooldown": rival_cooldown,
 		"unfinalized_salary": unfinalized_salary,
 		"level": level, "team": team, "desk": desk, "age": age, "female": female,
+		"appearance": appearance.duplicate(true),
 		"traits": traits.duplicate(), "retirement_age": retirement_age,
 		"funds": funds, "drive": drive, "denied_raises": denied_raises,
 		"skills": skills.duplicate(), "attributes": attributes.duplicate(),
@@ -182,6 +199,18 @@ func increase_attribute(key: String) -> bool:
 
 func max_skill_level(_skill: String) -> int:
 	return 80 if role == "jackofalltrades" else 100
+
+func gain_interest_knowledge(rng: RandomNumberGenerator, initial: bool = false) -> void:
+	for interest: String in interests:
+		var subjects: Dictionary = INTEREST_KNOWLEDGE.get(interest, {})
+		for subject: String in subjects:
+			var bounds: Vector2 = subjects[subject]
+			var total: float = knowledge.get(subject, 0.0)
+			for iteration: int in (level if initial else 1):
+				if initial:
+					total += rng.randi_range(5, 40)
+				total += snappedf(rng.randf_range(bounds.x, bounds.y), 0.1)
+			knowledge[subject] = minf(1000.0, total)
 
 func spend_points(rng: RandomNumberGenerator) -> void:
 	var order := BOOSTS.keys()

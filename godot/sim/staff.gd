@@ -8,6 +8,7 @@ signal offer_resolved(id: int, accepted: bool)
 signal activity_proposed(activity: String)
 signal activity_finished(result: Dictionary)
 signal retirement_notice(title: String, body: String)
+signal founder_retiring
 
 const Employee = preload("res://sim/staff/employee.gd")
 const Recruitment = preload("res://sim/staff/recruitment.gd")
@@ -21,6 +22,7 @@ var floors: Dictionary = {}
 var activities := Activities.new()
 var employees: Dictionary[int, Employee] = {}
 var founder: Employee
+var founder_pending := false
 var candidates: Dictionary[int, Employee] = {}
 var offers: Array[int] = []
 var teams: Dictionary[int, String] = {1: "Team 1"}
@@ -57,6 +59,7 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 		add_candidate(recruitment.generate(rng, role))
 	var player := recruitment.player_config(rng)
 	player.age = scenario.get("player_age", player.age)
+	player.retirement_age = rng.randi_range(55, 65)
 	player.learning_speed = scenario.get("learning_multiplier", 3.0)
 	if scenario.get("skill_level", 0) > 0:
 		for skill: String in player.skills:
@@ -134,6 +137,10 @@ func withdraw(id: int) -> bool:
 func fire(id: int) -> bool:
 	if not employees.has(id) or employees[id].player:
 		return false
+	_remove_employee(id)
+	return true
+
+func _remove_employee(id: int) -> void:
 	var amount := activities.remove_employee(id)
 	dialogue.remove(id)
 	employees[id].level_gained.disconnect(_level_up.bind(id))
@@ -142,6 +149,42 @@ func fire(id: int) -> bool:
 		index.erase(id)
 	if amount > 0:
 		refund.emit(amount)
+
+func succeed_founder(config: Dictionary) -> bool:
+	if not founder_pending:
+		return false
+	var attributes: Dictionary = config.get("attributes", {})
+	var points := 16
+	for key: String in attributes:
+		if not founder.attributes.has(key) or attributes[key] < 0 or attributes[key] > 10:
+			return false
+		points -= int(attributes[key])
+	var traits: Array = config.get("traits", [])
+	var interests: Array = config.get("interests", [])
+	if points < 0 or traits.size() > 2 or interests.size() > 2:
+		return false
+	for trait_id: String in traits:
+		if trait_id not in ["hyper", "perfectionist", "silver_tongue", "bug_magnet"] or traits.count(trait_id) > 1:
+			return false
+	for interest: String in interests:
+		if not Employee.INTEREST_KNOWLEDGE.has(interest) or interests.count(interest) > 1:
+			return false
+	var successor := recruitment.player_config(_rng)
+	for key: String in ["full_name", "female", "appearance"]:
+		if config.has(key):
+			successor[key] = config[key]
+	successor.attributes = attributes
+	successor.attribute_points = points
+	successor.traits = traits
+	successor.interests = interests
+	successor.retirement_age = _rng.randi_range(55, 65)
+	successor.learning_speed = 1.0
+	for skill: String in successor.skills:
+		successor.skills[skill] = 40
+	founder_pending = false
+	_remove_employee(founder.id)
+	employ(successor)
+	founder.gain_interest_knowledge(_rng, true)
 	return true
 
 func available(id: int) -> bool:
@@ -399,6 +442,8 @@ func salaries(now: float = -1.0) -> Array[int]:
 	return result
 
 func on_week(development: RefCounted) -> void:
+	for person: Employee in employees.values():
+		person.gain_interest_knowledge(_rng)
 	if not auto_practice:
 		return
 	var busy: Dictionary = {}
@@ -433,7 +478,13 @@ func on_month(rng: RandomNumberGenerator, unpaid_from: int = -1, now: float = -1
 			index += 1
 	if _retire:
 		for person: Employee in employees.values():
-			if not person.player and person.age + floori((now - person.hired) / 240.0) >= person.retirement_age:
+			if person.age + floori((now - person.hired) / 240.0) < person.retirement_age:
+				continue
+			if person.player:
+				if not founder_pending:
+					founder_pending = true
+					founder_retiring.emit()
+			else:
 				var message := tr("%s has retired from team '%s'.") % [person.full_name, teams[person.team]]
 				fire(person.id)
 				retirement_notice.emit(tr("Employee retired"), message)
@@ -447,6 +498,7 @@ func snapshot() -> Dictionary:
 		"floors": floors, "job_accept_chance": job_accept_chance,
 		"dialogue": dialogue.snapshot(), "management": management.snapshot(),
 		"retire": _retire, "auto_practice": auto_practice, "auto_spend": auto_spend,
+		"founder_pending": founder_pending,
 		"training": training, "positions": positions, "paths": paths, "speed": _speed,
 		"days_left": _days_left, "last_paid": _last_paid, "day": _day, "next_id": _next_id,
 		"next_team": _next_team, "salary_multiplier": salary_multiplier,
@@ -463,6 +515,7 @@ func restore(data: Dictionary) -> void:
 	employees.clear()
 	candidates.clear()
 	_retire = state.retire
+	founder_pending = state.founder_pending
 	auto_practice = state.auto_practice
 	auto_spend = state.auto_spend
 	for id: int in state.employees:
