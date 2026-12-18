@@ -6,6 +6,7 @@ signal listing_expired(role: String)
 signal unpaid(id: int)
 signal offer_resolved(id: int, accepted: bool)
 signal activity_proposed(activity: String)
+signal activity_finished(result: Dictionary)
 
 const Employee = preload("res://sim/staff/employee.gd")
 const Recruitment = preload("res://sim/staff/recruitment.gd")
@@ -366,7 +367,9 @@ func on_day(day: int, rng: RandomNumberGenerator, funds: float = 0, reputation: 
 		_days_left.erase(id)
 	for role: String in recruitment.advance_listings(rng, 1988 + years, floori(day % 240 / 20.0) + 1, _create):
 		listing_expired.emit(role)
-	activities.new_day(day, employees, rng)
+	var activity_result := activities.new_day(day, employees, rng)
+	if not activity_result.is_empty():
+		activity_finished.emit(activity_result)
 
 func salaries(now: float = -1.0) -> Array[int]:
 	var result: Array[int] = []
