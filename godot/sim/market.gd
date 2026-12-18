@@ -5,7 +5,6 @@ signal income(amount: int, category: String)
 signal sale(project_id: String, money: float, copies: int)
 signal reviewed(game: Dictionary, rating: float)
 signal promotion(event: Dictionary)
-signal interview_requested(event: Dictionary)
 
 const Platforms = preload("res://sim/market/platforms.gd")
 const Ads = preload("res://sim/market/ads.gd")
@@ -110,8 +109,6 @@ func _promotions(events: Array[Dictionary]) -> void:
 		_change_reputation(event.get("reputation_gain", 0.0))
 		_change_opinion(event.get("opinion_gain", 0.0))
 		promotion.emit(event)
-		if event.get("type") == "interview_question":
-			interview_requested.emit(event)
 
 
 func on_day(year: int, month: int, day: int, rng: RandomNumberGenerator, time: float) -> void:
