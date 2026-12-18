@@ -1,4 +1,4 @@
-param([switch]$Acceptance)
+param([switch]$Acceptance, [ValidateSet('en', 'cn')][string]$Language = 'en')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $lab = "$PSScriptRoot/lab"
@@ -30,12 +30,13 @@ foreach ($name in 'conf.lua','main.lua') {
 }
 if ($Acceptance) {
     New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/CorporateCulture" | Out-Null
-    Set-Content "$work/game_dev_studio/language" 'cn' -NoNewline -Encoding ascii
+    # The isolated LÖVE host reads 'language' from the mounted game root.
+    Set-Content "$work/language" $Language -NoNewline -Encoding ascii
     New-Item -ItemType Directory -Force "$work/mods" | Out-Null
     Copy-Item "$root/mods/CorporateCulture" "$work/mods" -Recurse
     Add-Content "$work/mods/CorporateCulture/files/main.lua" "`ngame.CorporateCulture = CorporateCulture"
     Copy-Item "$PSScriptRoot/acceptance.lua" $work
-    $result = 'acceptance.tsv'
+    $result = if ($Language -eq 'cn') { 'acceptance-cn.tsv' } else { 'acceptance.tsv' }
 } else {
     $files = New-Item -ItemType Directory -Force "$work/mods/culture-probe/files"
     New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/culture-probe" | Out-Null

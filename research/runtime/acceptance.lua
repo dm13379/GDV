@@ -1,5 +1,8 @@
 local frame, snapshot, enter, seed = ...
 local C = assert(game.CorporateCulture)
+local requested = assert(love.filesystem.read("language"))
+record("language", translation.currentLanguage)
+assert(translation.currentLanguage == requested, "Game did not load requested language: " .. requested)
 local pool = employeeCirculation
 local function near(a, b)
     assert(math.abs(a - b) < 0.00001, tostring(a) .. " differs from " .. tostring(b))
