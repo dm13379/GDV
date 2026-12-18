@@ -1,5 +1,6 @@
 extends RefCounted
 
+signal layout_changed
 signal construction_event(event_name: String)
 
 const Finance = preload("res://sim/finance.gd")
@@ -12,10 +13,15 @@ const DOOR := 1000
 const NEW_FLOOR := 2
 
 var buildings: Array[Dictionary] = []
+var library := preload("res://sim/office/library.gd").new()
 var building_purchases: bool = true
 var finance: Finance
 var revision: int = 0
 var current_day: float = 0.0
+
+
+func book_boosts(index: int) -> Dictionary:
+	return library.boosts(index)
 
 
 func building_at(pos: Vector2i) -> int:
@@ -49,6 +55,7 @@ func buy(index: int) -> bool:
 		return false
 	building.owned = true
 	revision += 1
+	layout_changed.emit()
 	construction_event.emit("officeBuilding.EVENTS.PURCHASED")
 	return true
 
@@ -58,6 +65,7 @@ func take_over(offices: Array) -> void:
 		if not building.owned and building.id in offices:
 			building.owned = true
 			revision += 1
+			layout_changed.emit()
 
 
 func add_floor(index: int) -> bool:
@@ -75,6 +83,7 @@ func add_floor(index: int) -> bool:
 	building.levels.append(level)
 	reindex(level)
 	revision += 1
+	layout_changed.emit()
 	return true
 
 
@@ -125,6 +134,7 @@ func expand(index: int, rotation: int, id: int) -> bool:
 		reindex(level)
 	building.expandable[rotation] -= 1
 	revision += 1
+	layout_changed.emit()
 	construction_event.emit("studio.expansion.EVENTS.EXPANDED_OFFICE")
 	return true
 
@@ -249,6 +259,7 @@ func place(id: String, pos: Vector2i, rotation: int, floor_number: int = 1) -> b
 	_install(level, {"x": pos.x, "y": pos.y, "class": id, "rotation": rotation,
 			"purchase_day": current_day, "progressionLevel": 1}, floor_number)
 	revision += 1
+	layout_changed.emit()
 	return true
 
 
@@ -272,6 +283,11 @@ func move(from: Vector2i, to: Vector2i, rotation: int, floor_number: int = 1) ->
 	if source.is_empty() or destination.is_empty() or not source.occupied.has(from):
 		return false
 	var obj: Dictionary = source.occupied[from]
+	if obj["class"] == "bookshelf" and building_at(from) != building_at(to):
+		for shelf in library.shelves(building_at(to)):
+			for id: String in obj.get("books", []):
+				if id in shelf.get("books", []):
+					return false
 	if obj.get("upper", false):
 		return move(from, to, rotation, floor_number - 1)
 	if obj.get("main", false):
@@ -292,6 +308,7 @@ func move(from: Vector2i, to: Vector2i, rotation: int, floor_number: int = 1) ->
 	obj.rotation = rotation
 	_install(destination, obj, floor_number)
 	revision += 1
+	layout_changed.emit()
 	return true
 
 
@@ -311,6 +328,7 @@ func sell(pos: Vector2i, floor_number: int = 1) -> bool:
 	_detach(level, obj, floor_number)
 	_pay(-refund)
 	revision += 1
+	layout_changed.emit()
 	return true
 
 
@@ -322,6 +340,7 @@ func paint(id: int, pos: Vector2i, floor_number: int = 1) -> bool:
 		return false
 	level.tiles[pos].id = id
 	revision += 1
+	layout_changed.emit()
 	return true
 
 
@@ -350,4 +369,5 @@ func wall(id: int, pos: Vector2i, rotation: int, floor_number: int = 1) -> bool:
 	_set_wall(level.tiles, pos, side, id)
 	reindex(level)
 	revision += 1
+	layout_changed.emit()
 	return true
