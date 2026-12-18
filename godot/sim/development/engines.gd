@@ -5,15 +5,26 @@ const Licensing = preload("res://sim/development/engines/licensing.gd")
 
 var licensing := Licensing.new()
 var owned: Dictionary = {}
-var active: Dictionary = {}
+var projects: Dictionary[int, Dictionary] = {}
+var _team: int = 1
+var active: Dictionary:
+	get:
+		return projects.get(_team, {})
 var revisions: Dictionary = {}
 
 signal completed(title: String, mode: String)
 
 
-func _selection_valid(title: String, features: Array, mode: String) -> bool:
-	if not active.is_empty() or title.strip_edges().is_empty():
+func select_team(team: int) -> void:
+	_team = team
+
+
+func _selection_valid(title: String, features: Array, mode: String, team: int) -> bool:
+	if projects.has(team) or title.strip_edges().is_empty():
 		return false
+	for project: Dictionary in projects.values():
+		if project.title == title:
+			return false
 	if mode == "new_engine":
 		if owned.has(title):
 			return false
@@ -41,8 +52,8 @@ func _selection_valid(title: String, features: Array, mode: String) -> bool:
 
 
 func can_begin(title: String, features: Array, mode: String, year: int, month: int,
-		researched: Array, employees: Array, platforms: Array) -> bool:
-	if employees.is_empty() or not _selection_valid(title, features, mode):
+		researched: Array, employees: Array, platforms: Array, team: int = 1) -> bool:
+	if employees.is_empty() or not _selection_valid(title, features, mode, team):
 		return false
 	if mode == "engine_revamp":
 		return true
@@ -63,8 +74,8 @@ func can_begin(title: String, features: Array, mode: String, year: int, month: i
 	return true
 
 
-func cost(title: String, features: Array, mode: String = "new_engine") -> int:
-	if not _selection_valid(title, features, mode):
+func cost(title: String, features: Array, mode: String = "new_engine", team: int = 1) -> int:
+	if not _selection_valid(title, features, mode, team):
 		return -1
 	var total := 0
 	if mode != "engine_revamp":
@@ -73,8 +84,8 @@ func cost(title: String, features: Array, mode: String = "new_engine") -> int:
 	return total
 
 
-func begin(title: String, features: Array, mode: String = "new_engine") -> bool:
-	if not _selection_valid(title, features, mode):
+func begin(title: String, features: Array, mode: String = "new_engine", team: int = 1) -> bool:
+	if not _selection_valid(title, features, mode, team):
 		return false
 	var base: Dictionary = owned.get(title, {})
 	var revamp := mode == "engine_revamp"
@@ -82,7 +93,9 @@ func begin(title: String, features: Array, mode: String = "new_engine") -> bool:
 	var required := 0
 	for id: String in tasks:
 		required += ceili(catalog[id].workAmount * (0.3 if revamp else 1.0))
-	active = {
+	select_team(team)
+	projects[team] = {
+		"team": team,
 		"title": title, "mode": mode, "features": tasks.duplicate(),
 		"work": 0.0, "required": required, "integrity": base.get("integrity", 1.0)
 	}
@@ -90,7 +103,7 @@ func begin(title: String, features: Array, mode: String = "new_engine") -> bool:
 
 
 func cancel() -> void:
-	active = {}
+	projects.erase(_team)
 
 
 func advance(points: float, employees: Array, rng: RandomNumberGenerator) -> bool:
@@ -100,7 +113,8 @@ func advance(points: float, employees: Array, rng: RandomNumberGenerator) -> boo
 	return finish(employees, rng)
 
 
-func finish(employees: Array, rng: RandomNumberGenerator) -> bool:
+func finish(employees: Array, rng: RandomNumberGenerator, team: int = _team) -> bool:
+	select_team(team)
 	if active.is_empty() or employees.is_empty() or active.work < active.required:
 		return false
 	var title: String = active.title
@@ -151,20 +165,21 @@ func finish(employees: Array, rng: RandomNumberGenerator) -> bool:
 		revisions[title] = []
 	revisions[title].append(engine.duplicate(true))
 	owned[title] = engine
-	active = {}
+	projects.erase(team)
 	completed.emit(title, mode)
 	return true
 
 
 func snapshot() -> Dictionary:
 	return {
-		"owned": owned.duplicate(true), "active": active.duplicate(true),
+		"owned": owned.duplicate(true), "projects": projects.duplicate(true), "team": _team,
 		"revisions": revisions.duplicate(true), "licensing": licensing.snapshot()
 	}
 
 
 func restore(data: Dictionary) -> void:
 	owned = data.owned.duplicate(true)
-	active = data.active.duplicate(true)
+	projects.assign(data.projects.duplicate(true))
+	select_team(data.team)
 	revisions = data.revisions.duplicate(true)
 	licensing.restore(data.licensing)
