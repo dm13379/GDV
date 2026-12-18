@@ -46,9 +46,10 @@ func start(dev, game: Dictionary, kind: String) -> bool:
 				if dev.finance.funds < fee:
 					return false
 				dev.finance.post(-fee, "game_projects")
-			game.money_spent = game.get("money_spent", 0) + fee
+			game.cost += fee
 			game.qa_sessions = game.get("qa_sessions", 0) + 1
 			job.required = 4.0 + 3.0 * game.scale
+			job.end_time = dev.clock.time + job.required
 		"patch", "test":
 			job.indices = []
 			job.pending = {}
@@ -77,7 +78,7 @@ func start(dev, game: Dictionary, kind: String) -> bool:
 		job.skill = "testing" if kind == "test" else "software"
 		var best := -1
 		for person in dev.staff.employees.values():
-			if not dev.staff.can_research(person.id) or occupied(person.id):
+			if not dev.staff.can_research(person.id) or occupied(person.id) or dev.research.active.has(person.id):
 				continue
 			var level := int(person.skills.get(job.skill, 0))
 			if level > best:
@@ -85,6 +86,7 @@ func start(dev, game: Dictionary, kind: String) -> bool:
 				job.employee = person.id
 		if job.employee < 0:
 			return false
+	job.project_id = game.id
 	jobs[game.name] = job
 	return true
 
@@ -117,14 +119,14 @@ func _discover(game: Dictionary, task: Dictionary, job: Dictionary, rng: RandomN
 		job.counts[issue] += 1
 
 
-func _qa(game: Dictionary, job: Dictionary, rng: RandomNumberGenerator) -> void:
+func _qa(game: Dictionary, job: Dictionary, rng: RandomNumberGenerator, now: float) -> void:
 	var attempts := rng.randi_range(20, 30)
 	for task: Dictionary in game.tasks:
 		if task.stage <= 2 and not task.data.get("noIssues", false):
 			for i in attempts:
 				_discover(game, task, job, rng, 1.0)
-	job.work += 1
-	if job.work >= job.required:
+	job.work = job.required - job.end_time + now
+	if now >= job.end_time:
 		game.qa_result = job.counts
 		jobs.erase(game.name)
 		completed.emit(game, "qa")
@@ -179,8 +181,9 @@ func _evaluate_demo(game: Dictionary, reputation: float) -> void:
 
 
 func tick(dev, delta: float, day_changed: bool) -> void:
-	if day_changed:
-		day += 1
+	day = floori(dev.clock.time)
+	if jobs.is_empty() and not day_changed:
+		return
 	var games: Array = dev.released.values()
 	if not dev.active.is_empty():
 		games.append(dev.active)
@@ -188,11 +191,11 @@ func tick(dev, delta: float, day_changed: bool) -> void:
 		if day_changed and game.has("demo_due") and day >= game.demo_due:
 			_evaluate_demo(game, dev.market.reputation)
 		var job: Dictionary = jobs.get(game.name, {})
-		if job.is_empty():
+		if job.is_empty() or job.project_id != game.id:
 			continue
 		if job.kind == "qa":
 			if day_changed:
-				_qa(game, job, dev.rng)
+				_qa(game, job, dev.rng, dev.clock.time)
 			continue
 		if not dev.staff.employees.has(job.employee):
 			cancel(game)
