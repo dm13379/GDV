@@ -11,6 +11,7 @@ const Market = preload("res://sim/market.gd")
 const Campaign = preload("res://sim/campaign.gd")
 const Development = preload("res://sim/development.gd")
 const Business = preload("res://sim/business.gd")
+const AnnualGoals = preload("res://sim/annual_goals.gd")
 const SaveFile = preload("res://sim/save_file.gd")
 const DIFFICULTIES := {
 	"ultra_easy": {"salary": 0.5, "dev_speed_multiplier": 1.6, "sale_multiplier": 1.5},
@@ -35,6 +36,7 @@ var market: Market
 var campaign: Campaign
 var development: Development
 var business: Business
+var annual_goals: AnnualGoals
 var _messages: Array[Dictionary] = []
 var popup: String:
 	get:
@@ -54,7 +56,11 @@ func new_game(game_mode: String = "freeplay", level: String = "normal", seed_val
 	rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	campaign = Campaign.new()
+	var opening: Array[Dictionary] = []
+	var capture := func(effect: Dictionary) -> void: opening.append(effect)
+	campaign.effect_requested.connect(capture)
 	var config := campaign.start(mode, rng, options)
+	campaign.effect_requested.disconnect(capture)
 	if config.is_empty():
 		return
 	config.merge(DIFFICULTIES[difficulty])
@@ -74,6 +80,9 @@ func new_game(game_mode: String = "freeplay", level: String = "normal", seed_val
 	market.reset(clock.year, clock.month, rng, config.advertising, MAPS.find(config.map) + 1, config)
 	_bind()
 	_show(NAME_PROMPT)
+	for effect: Dictionary in opening:
+		_effect(effect)
+	annual_goals.start()
 
 
 func _bind() -> void:
@@ -86,6 +95,9 @@ func _bind() -> void:
 	development.bind(staff, finance, market, rng, clock, campaign.config)
 	business = Business.new()
 	business.bind(clock, finance, staff, market, development, rng)
+	annual_goals = AnnualGoals.new()
+	annual_goals.bind(clock, staff, development, rng)
+	annual_goals.popup_requested.connect(_show)
 	campaign.staff = staff
 	campaign.popup_requested.connect(_show)
 	campaign.dialogue_changed.connect(_dialogue_changed)
@@ -170,8 +182,8 @@ func _day() -> void:
 	office.current_day = clock.time
 	staff.on_day(floori(clock.time), rng, finance.funds, market.reputation)
 	market.drafts.clear()
-	if not development.active.is_empty():
-		market.drafts[development.active.id] = development.active
+	for game: Dictionary in development.games.values():
+		market.drafts[game.id] = game
 	market.on_day(clock.year, clock.month, clock.day, rng, clock.time)
 	business.on_day()
 	dispatch("day")
@@ -304,8 +316,7 @@ func _construction(event: String) -> void:
 
 func dispatch(event: String, details: Dictionary = {}) -> void:
 	var games: Array[Dictionary] = []
-	if not development.active.is_empty():
-		games.append(development.active)
+	games.assign(development.games.values())
 	campaign.dispatch(event, clock.time, {
 		"year": clock.year, "week": clock.week, "month": clock.month, "time": clock.time,
 		"funds": finance.funds, "loan": finance.loan, "employee_count": staff.employees.size(),
@@ -341,6 +352,7 @@ func _engine_completed(title: String, kind: String) -> void:
 
 
 func _effect(data: Dictionary) -> void:
+	office.building_purchases = campaign.config.get("building_purchases", true)
 	if data.has("stopTime"):
 		clock.can_adjust_speed = false
 		clock.set_speed(0)
@@ -355,8 +367,9 @@ func _effect(data: Dictionary) -> void:
 			clock.set_speed(1)
 	if data.has("quietFunds"):
 		finance.post(data.quietFunds, "misc")
-	if data.has("popularity") and not development.active.is_empty():
-		development.active.popularity = development.active.get("popularity", 0) + data.popularity
+	if data.has("popularity") and not development.games.is_empty():
+		var first: Dictionary = development.games.values().front()
+		first.popularity = first.get("popularity", 0) + data.popularity
 	if data.has("jobAcceptChance"):
 		staff.job_accept_chance = -1.0 if data.jobAcceptChance == null else data.jobAcceptChance
 	match data.get("action", ""):
@@ -384,7 +397,7 @@ func snapshot() -> Dictionary:
 		"failure": failure, "messages": _messages, "seed": rng.seed, "state": rng.state,
 		"clock": clock.snapshot(), "finance": finance.snapshot(), "campaign": campaign.snapshot(),
 		"office": office.snapshot(), "staff": staff.snapshot(), "market": market.snapshot(),
-		"development": development.snapshot(), "business": business.snapshot()
+		"development": development.snapshot(), "business": business.snapshot(), "annual_goals": annual_goals.snapshot()
 	}.duplicate(true)
 
 
@@ -392,7 +405,7 @@ func restore(data: Dictionary) -> Error:
 	if data.get("version") != 1:
 		return ERR_FILE_UNRECOGNIZED
 	if not data.has_all(["mode", "difficulty", "studio_name", "playthrough_id", "failure", "messages", "seed", "state",
-			"clock", "finance", "campaign", "office", "staff", "market", "development", "business"]):
+			"clock", "finance", "campaign", "office", "staff", "market", "development", "business", "annual_goals"]):
 		return ERR_FILE_CORRUPT
 	mode = data.mode
 	playthrough_id = data.playthrough_id
@@ -421,6 +434,7 @@ func restore(data: Dictionary) -> Error:
 	_bind()
 	development.restore(data.development)
 	business.restore(data.business)
+	annual_goals.restore(data.annual_goals)
 	rng.state = data.state
 	popup_changed.emit(popup)
 	return OK
