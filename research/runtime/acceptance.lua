@@ -9,6 +9,11 @@ local function click(control)
     control:onClick(0, 0, gui.mouseKeys.LEFT)
 end
 
+local function capture(name)
+    for i = 1, 60 do frame() end
+    frame(name)
+end
+
 local function choose(axes, screenshot)
     click(game.topHUD.reputationDisplay)
     local window = frameController.allFrames[frameController:getFrameCount()]
@@ -16,7 +21,7 @@ local function choose(axes, screenshot)
         click(window.ccChoices[axis][3 + 2 * value])
     end
     frame()
-    if screenshot then frame(screenshot) end
+    if screenshot then capture(screenshot) end
     click(window.ccApply)
     for i, value in ipairs(axes) do assert(C.state().axes[i] == value) end
     frame()
@@ -29,6 +34,7 @@ end
 local function reload(path, preview)
     game.load(path, preview.playthroughHash)
     enter()
+    timeline:setSpeed(0)
     assert(studio:getFunds() == preview.funds and #studio:getEmployees() == preview.employeeCount)
 end
 
@@ -102,6 +108,7 @@ C.setAxes({1, 1, 1, 1})
 C.fanWeek()
 near(C.state().fans[2], count * 0.975 * 0.95)
 record("retention", count, C.state().fans[2], rep - studio:getReputation())
+capture("fan-report")
 
 local function recruit(axes, roll)
     reload(path, preview)
@@ -111,6 +118,11 @@ local function recruit(axes, roll)
         if signature(C.profile(seeker)) == signature(profile) then candidate = seeker end
     end
     local chance = pool:getAcceptChance(assert(candidate))
+    if chance == 0 then
+        local info = candidate:createEmployeeMenu()
+        capture("candidate")
+        info:kill()
+    end
     pool:offerJob(candidate)
     seed(roll)
     pool:handleEvent(timeline.EVENTS.NEW_DAY)
@@ -128,18 +140,18 @@ person = recruit(aligned, roll)
 assert(employed(person))
 local info = person:createEmployeeMenu()
 frame()
-frame("employee")
+capture("employee")
 info:kill()
 local project = gameProject.new(studio)
 project:increasePopularity(1000, true)
-local fans = table.concat(C.state().fans, ",")
 local normal = person:getNewDayDriveChange()
 C.setAxes(opposed)
 local reduced = person:getNewDayDriveChange()
-assert(reduced <= normal)
+assert(reduced < normal)
 studio:handleEvent(timeline.EVENTS.NEW_WEEK)
 assert(C.weeks(person) == 1)
 record("drive", normal, reduced, C.weeks(person))
+local fans = table.concat(C.state().fans, ",")
 local companyPath, saved = snapshot("conflict")
 C.setAxes(neutral)
 reload(companyPath, saved)
@@ -166,4 +178,21 @@ studio:deductFunds(4200, false, "marketing")
 studio:addFunds(12500, false, "contracts")
 assert(studio:getFunds() == funds + 8300)
 record("business", funds, studio:getFunds(), #studio:getEmployees())
+capture("notices")
+reload(companyPath, saved)
+local week = timeline:getWeek()
+timeline:setSpeed(1)
+while timeline:getWeek() == week do
+    while timeline:isPaused() do
+        local window = frameController.allFrames[frameController:getFrameCount()]
+        local buttons = window:getButtons()
+        assert(#buttons == 1, window:getTitle())
+        click(buttons[1])
+    end
+    love.update(1 / 60)
+end
+timeline:setSpeed(0)
+local worker = studio:getNonPlayerCharacterEmployees()[1]
+record("timeline", week, timeline:getWeek(), C.weeks(worker), studio:getFunds())
+assert(C.weeks(worker) == 2)
 frame()
