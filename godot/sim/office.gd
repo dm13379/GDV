@@ -15,12 +15,15 @@ const TUTORIAL_ROTATION := {"UP": 1, "RIGHT": 2, "DOWN": 4, "LEFT": 8}
 var map_data: Dictionary
 var weather := preload("res://sim/office/weather.gd").new()
 var _map_id: String
+var _seat_revision := -1
+var _seats: Array[Vector3i] = []
+var _levels: Array[int] = []
 
 
 func reset(mode: String, ledger: Finance, initial_objects: Array = []) -> void:
 	finance = ledger
 	var map_id := "story_mode" if mode == "freeplay" else mode
-	load_map(MAPS[map_id].DATA)
+	_load_prefabs(MAPS[map_id].DATA)
 	_map_id = map_id
 	for item: Dictionary in initial_objects:
 		var pos := Vector2i(item.pos[0], item.pos[1])
@@ -30,9 +33,15 @@ func reset(mode: String, ledger: Finance, initial_objects: Array = []) -> void:
 			"rotation": TUTORIAL_ROTATION[item.rotation], "purchase_day": current_day
 		})
 		reindex(level)
+	layout_changed.emit()
 
 
 func load_map(data: Dictionary) -> void:
+	_load_prefabs(data)
+	layout_changed.emit()
+
+
+func _load_prefabs(data: Dictionary) -> void:
 	_map_id = ""
 	map_data = data
 	buildings.clear()
@@ -63,8 +72,12 @@ func entrance(building_index: int = -1) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
-func desk_positions() -> Array[Vector3i]:
-	var seats: Array[Vector3i] = []
+func _index_desks() -> void:
+	if _seat_revision == revision:
+		return
+	_seat_revision = revision
+	_seats.clear()
+	_levels.clear()
 	for building in buildings:
 		if not building.owned:
 			continue
@@ -72,8 +85,18 @@ func desk_positions() -> Array[Vector3i]:
 			for item: Dictionary in building.levels[floor_index].objects:
 				if item["class"] == "workplace" and item.valid:
 					var pos: Vector2i = Vector2i(item.x, item.y) + CHAIR_OFFSET[item.rotation]
-					seats.append(Vector3i(pos.x, pos.y, floor_index + 1))
-	return seats
+					_seats.append(Vector3i(pos.x, pos.y, floor_index + 1))
+					_levels.append(item.get("progressionLevel", 1))
+
+
+func desk_positions() -> Array[Vector3i]:
+	_index_desks()
+	return _seats.duplicate()
+
+
+func desk_levels() -> Array[int]:
+	_index_desks()
+	return _levels.duplicate()
 
 
 func workstations(floor_number: int = 1) -> Array[Vector2i]:
@@ -268,7 +291,7 @@ func snapshot() -> Dictionary:
 
 func restore(data: Dictionary) -> void:
 	current_day = data.day
-	load_map(data.map_data.duplicate(true) if data.map_id == "" else MAPS[data.map_id].DATA)
+	_load_prefabs(data.map_data.duplicate(true) if data.map_id == "" else MAPS[data.map_id].DATA)
 	weather.restore(data.weather)
 	_map_id = data.map_id
 	for index: int in data.owned:
@@ -278,3 +301,4 @@ func restore(data: Dictionary) -> void:
 		building.levels = data.owned[index].levels.duplicate(true)
 		for level: Dictionary in building.levels:
 			reindex(level)
+	layout_changed.emit()
