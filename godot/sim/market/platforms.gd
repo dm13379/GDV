@@ -6,9 +6,12 @@ signal reputation_change(amount: float)
 const Player := preload("res://sim/market/platforms/player.gd")
 const GENRES := ["action","adventure","horror","fighting","simulation","strategy","rpg","sandbox","racing"]
 const THEMES := ["military","government","undercover","medieval","scifi","fantasy","hospital","wilderness","postapoc","urban","worldwar","gamedev","cyberpunk","steampunk","ancient","bizarre","casino"]
-const FIELDS := ["active","licenses","total_users","platform_users","makers","advertising","advertisement_draws","advertised","games","background","year","elapsed","week","month"]
+const FIELDS := ["active","licenses","total_users","platform_users","makers","advertising","advertisement_draws","advertisement_mismatch","advertised","games","background","year","elapsed","week","month","randomized","player_releases"]
 
-var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sim/market/platforms/catalog.json"))
+var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sim/market/platforms/catalog.json"))
+var catalog: Dictionary = defaults.duplicate(true)
+var randomized: Dictionary = {}
+var player_releases: Array = []
 var manufacturers: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sim/market/platforms/manufacturers.json"))
 var active: Dictionary = {}
 var licenses: Dictionary = {}
@@ -18,6 +21,7 @@ var total_users := 0
 var platform_users := 0
 var advertising := true
 var advertisement_draws: Array = []
+var advertisement_mismatch: Dictionary = {}
 var advertised := false
 var games: Array = []
 var background: Array = []
@@ -26,9 +30,12 @@ var elapsed := 0.0
 var week := 0
 var month := 0
 
-func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_ads: bool = true, starting_users: int = -1) -> void:
-	for id: String in player_platforms:
-		catalog.erase(id)
+func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_ads: bool = true, starting_users: int = -1, randomize_platforms: bool = false) -> void:
+	catalog = defaults.duplicate(true)
+	randomized.clear()
+	player_releases.clear()
+	if randomize_platforms:
+		_randomize(rng)
 	player_platforms.clear()
 	active.clear()
 	makers.clear()
@@ -36,6 +43,7 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	advertising = allow_ads
 	advertised = false
 	advertisement_draws.clear()
+	advertisement_mismatch.clear()
 	games.clear()
 	background.clear()
 	year = start_year
@@ -45,8 +53,38 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	total_users = starting_users if starting_users >= 0 else 200000 + (year - 1988) * (year - 1988) * 125000
 	platform_users = 0
 	for maker: String in manufacturers:
-		makers[maker] = {"hp":100.0,"health":0,"target":"","boost":0.0,"until":0.0,"cooldown":0.0}
+		makers[maker] = {"hp":100.0,"health":0,"target":"","boost":0.0,"until":0.0,"cooldown":0.0,
+			"evaluate":false,"bonus":false,"hint":false}
 	_release_due(rng)
+
+func _randomize(rng: RandomNumberGenerator) -> void:
+	var cuts: Array[float] = []
+	var prices: Array[float] = []
+	var difficulty: Array[float] = []
+	for data: Dictionary in catalog.values():
+		cuts.append(data.cutPerSale)
+		prices.append(data.licenseCost)
+		difficulty.append(data.developmentTimeAffector)
+	for id: String in catalog:
+		var data: Dictionary = catalog[id]
+		var sources := GENRES.duplicate()
+		var targets := GENRES.duplicate()
+		var matches := {}
+		while not targets.is_empty():
+			var target: String = targets.pop_at(rng.randi_range(0,targets.size()-1))
+			var source: String = sources.pop_at(rng.randi_range(0,sources.size()-1))
+			matches[target] = data.genreMatching.get(source,1.0)
+		data.genreMatching = matches
+		if data.licenseCost > 0:
+			var normalized: float = data.cutPerSale - cuts.min() - 0.05
+			var offset := rng.randi_range(roundi(-normalized / 0.025),roundi((cuts.max() - normalized) / 0.025))
+			data.cutPerSale += offset * 0.025
+			var base: float = prices.max() - data.licenseCost if offset < 0 else data.licenseCost - prices.min()
+			if base != 0:
+				data.licenseCost = maxf(1000,data.licenseCost - offset * maxf(500,base * 0.05))
+		data.developmentTimeAffector += rng.randi_range(0,roundi((difficulty.max()-difficulty.min()) / 0.05)) * 0.05
+		randomized[id] = {"genreMatching":matches,"cutPerSale":data.cutPerSale,"licenseCost":data.licenseCost,
+			"developmentTimeAffector":data.developmentTimeAffector}
 
 func _date(date: Dictionary) -> int:
 	return (int(date.year) - 1988) * 240 + (int(date.get("month", 1)) - 1) * 20
@@ -179,11 +217,17 @@ func _weekly(attraction: float, rng: RandomNumberGenerator) -> void:
 				continue
 		if not advertising or fraction < 0.1 or elapsed <= maker.cooldown:
 			continue
-		var roll := rng.randi_range(1,100) if advertisement_draws.is_empty() else int(advertisement_draws.pop_front())
+		var roll := rng.randi_range(1,100) if advertisement_draws.is_empty() else int(_draw("roll",name))
+		if not advertisement_mismatch.is_empty():
+			return
 		if roll > 15:
 			continue
-		var boost := rng.randf_range(1.5,4.0) if advertisement_draws.is_empty() else float(advertisement_draws.pop_front())
-		var duration := rng.randi_range(20,40) if advertisement_draws.is_empty() else int(advertisement_draws.pop_front())
+		var boost := rng.randf_range(1.5,4.0) if advertisement_draws.is_empty() else _draw("boost",name)
+		if not advertisement_mismatch.is_empty():
+			return
+		var duration := rng.randi_range(20,40) if advertisement_draws.is_empty() else int(_draw("duration",name))
+		if not advertisement_mismatch.is_empty():
+			return
 		maker.target = latest
 		maker.boost = snappedf(boost,0.1)
 		maker.until = elapsed + duration
@@ -192,11 +236,41 @@ func _weekly(attraction: float, rng: RandomNumberGenerator) -> void:
 			advertised = true
 			popup_requested.emit("Platform Popularity Boost")
 
+func _draw(kind: String, maker: String) -> float:
+	var row: Array = advertisement_draws.pop_front()
+	if row[0] != kind and advertisement_mismatch.is_empty():
+		advertisement_mismatch = {"time":elapsed,"manufacturer":maker,"expected":row,"requested":kind}
+		push_error(str(advertisement_mismatch))
+	return row[3]
+
 func _remove(id: String) -> void:
 	platform_users -= int(active[id].users)
 	active.erase(id)
 
 func _monthly(rng: RandomNumberGenerator) -> void:
+	for name: String in makers:
+		var maker: Dictionary = makers[name]
+		if not maker.evaluate:
+			continue
+		maker.evaluate = false
+		var rules: Dictionary = manufacturers[name]
+		var count: int = rules.exclusivityBonusGameCount
+		var offset := 0.0
+		var qualified := 0
+		for game: Dictionary in player_releases.slice(-2 * count - 1):
+			if name in game.makers:
+				offset += game.rating - rules.exclusivityBonusGameRating
+				qualified += int(game.rating >= rules.exclusivityBonusGameRating)
+		if offset >= rules.minimumRatingOffsetForBonus and not maker.bonus:
+			if qualified >= count:
+				maker.bonus = true
+				popup_requested.emit("Exclusivity Bonus Available")
+			elif qualified == count - 1 and not maker.hint:
+				maker.hint = true
+				popup_requested.emit("Exclusivity Bonus")
+		elif maker.bonus and offset <= rules.ratingOffsetRemoveBonus:
+			maker.bonus = false
+			popup_requested.emit("Exclusivity Bonus Revoked")
 	for id: String in active.keys():
 		var data: Dictionary = catalog[id]
 		if data.has("expiryDate") and elapsed >= _date(data.expiryDate):
@@ -243,6 +317,7 @@ func max_game_scale() -> float:
 	return largest
 
 func cut_per_sale(id: String) -> float:
+	# platform.lua:647 的最终定义始终返回基础分成，即使厂商已授予独占奖励。
 	return catalog[id].cutPerSale
 
 func genre_match(id: String, genre: String) -> float:
@@ -259,6 +334,14 @@ func record_sales(id: String, copies: int, revenue: float) -> void:
 	active[id].revenue += revenue
 
 func register_game(ids: Array, genre: String, theme: String, rating: float, player: bool = true) -> void:
+	if player:
+		var companies := {}
+		for id: String in ids:
+			companies[catalog[id].manufacturer] = true
+		player_releases.append({"makers":companies,"rating":rating})
+		for id: String in active:
+			if not player_platforms.has(id):
+				makers[catalog[id].manufacturer].evaluate = true
 	var value := rating * (5.0 if player else 2.0)
 	games.append({"ids":ids.duplicate(),"genre":genre,"theme":theme,"rating":value,"time":elapsed})
 	for id: String in ids:
@@ -311,12 +394,13 @@ func snapshot() -> Dictionary:
 	return data.duplicate(true)
 
 func restore(data: Dictionary) -> void:
-	for id: String in player_platforms:
-		catalog.erase(id)
+	catalog = defaults.duplicate(true)
 	player_platforms.clear()
 	var saved := data.duplicate(true)
 	for key: String in FIELDS:
 		set(key,saved[key])
+	for id: String in randomized:
+		catalog[id].merge(randomized[id],true)
 	for id: String in saved.players:
 		var platform := Player.new()
 		platform.restore(saved.players[id])
