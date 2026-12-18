@@ -121,6 +121,35 @@ do
     local work = game.createResearchTask(feature.id)
     employee:setTask(work)
     record("assign", frame, employee:getUniqueID(), feature.id, field, work.requiredWork, work.timeToProgress)
+    local practice = task:getData("practice_skill")
+    local getExperience = practice.getExperienceIncrease
+    local env = getfenv(getExperience)
+    local observed = setmetatable({}, {__index = env.math})
+    local active
+    function observed.random(low, high)
+        local value = env.math.random(low, high)
+        if active then record("practice_rng", frame, active, "experience", low, high, value) end
+        return value
+    end
+    setfenv(getExperience, setmetatable({math = observed}, {__index = env, __newindex = env}))
+    for _, training in ipairs(work:getTrainedSkills()) do
+        local function interval(bounds)
+            record("practice_rng", frame, training:getPracticeSkill(), "interval",
+                bounds.min, bounds.max, string.format("%.17g", training.timeToPractice))
+        end
+        -- init rolls once before addTrainedSkill sets the task-specific interval.
+        interval(practice.practiceInterval)
+        function training:rollPracticeInterval()
+            practice.rollPracticeInterval(self)
+            interval(self.practiceInterval)
+        end
+        function training:getExperienceIncrease()
+            active = self:getPracticeSkill()
+            local experience = getExperience(self)
+            active = nil
+            return experience
+        end
+    end
     local function snapshot()
         record("research", frame, timeline:getTime(), work.finishedWork, work.progressTime,
             employee:getSkillLevel("development"), employee:getSkillExperience("development"),
@@ -132,4 +161,5 @@ do
         advance()
         if before ~= work.finishedWork or studio:isFeatureResearched(feature.id) then snapshot() end
     end
+    setfenv(getExperience, env)
 end
