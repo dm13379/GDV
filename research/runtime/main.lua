@@ -63,9 +63,14 @@ local function snapshot()
 end
 
 function love.run()
-    love.load(arg)
-    for i = 1, 360 do frame() end
+    if love.load then love.load(arg) end
+    for i = 1, 360 do
+        love.event.pump()
+        love.update(1 / 60)
+    end
+    frame()
     record("loaded", GAME_VERSION, jit.version, fs.loadedMods)
+    assert(fs.loadedMods == 1)
     local probe = assert(game.cultureExperiment, "probe not loaded")
     newGame()
     local pool = employeeCirculation
@@ -74,10 +79,10 @@ function love.run()
     for _, candidate in ipairs(seekers) do
         if pool:getAcceptChance(candidate) > pool:getAcceptChance(best) then best = candidate end
     end
-    local profile = probe.model.employee(1)
+    local profile = probe.model.employee(1, nil, nil, 0.1)
     best:setFact("cultureExperiment", profile)
     local function signature(p)
-        return table.concat(p.ideal, ",") .. "/" .. table.concat(p.weight, ",") .. "/" .. table.concat(p.floor, ",")
+        return p.main .. "/" .. table.concat(p.ideal, ",") .. "/" .. table.concat(p.weight, ",") .. "/" .. table.concat(p.floor, ",")
     end
     record("save", game.curGametype.id, #seekers, studio:getFunds(), signature(profile))
     local path, preview = snapshot()
@@ -99,6 +104,11 @@ function love.run()
         seed(roll)
         pool:handleEvent(timeline.EVENTS.NEW_DAY)
         local hires = #studio:getEmployees() - preview.employeeCount
+        local hiredCandidate = false
+        for _, employee in ipairs(studio:getEmployees()) do
+            if employee == candidate then hiredCandidate = true end
+        end
+        assert(hiredCandidate == (hires == 1))
         local project = gameProject.new(studio)
         project.realRating, project.reviewRatingRepMult, project.reviewRepGainScaler = 10, 1, 1
         local before = studio:getReputation()

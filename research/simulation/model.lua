@@ -1,7 +1,7 @@
 -- Order: creative, business focus, pricing, management. Positive is the right pole.
 local M = {}
 
-function M.employee(seed, distribution, commitment)
+function M.employee(seed, distribution, commitment, strict)
     local state = seed
     local function draw()
         state = state * 48271 % 2147483647
@@ -25,7 +25,8 @@ function M.employee(seed, distribution, commitment)
         p.floor[i] = -1
     end
     local limit = draw()
-    p.floor[main] = limit < (commitment or 0.5) and 0.5 or (limit < 0.8 and 0 or -1)
+    p.floor[main] = limit < (strict or 0) and 1 or
+        (limit < (commitment or 0.5) and 0.5 or (limit < 0.8 and 0 or -1))
     return p
 end
 

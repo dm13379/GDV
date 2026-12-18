@@ -28,6 +28,7 @@ foreach ($name in 'conf.lua','main.lua') {
     Copy-Item "$PSScriptRoot/$name" $work
 }
 $files = New-Item -ItemType Directory -Force "$work/mods/culture-probe/files"
+New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/culture-probe" | Out-Null
 Copy-Item "$PSScriptRoot/probe.lua" "$files/main.lua"
 Copy-Item "$PSScriptRoot/../simulation/model.lua" $files
 $trace = "$work/trace.tsv"

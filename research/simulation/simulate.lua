@@ -14,10 +14,10 @@ local function csv(name, header)
     end
 end
 
-local function population(distribution, commitment)
+local function population(distribution, commitment, strict)
     local people = {}
     for i = 1, count do
-        people[i] = model.employee(seed + i, distribution, commitment)
+        people[i] = model.employee(seed + i, distribution, commitment, strict)
     end
     return people
 end
@@ -87,6 +87,28 @@ local function experiment(name, pool, method, threshold, exponent, source)
     end
 end
 experiment("base",baseline)
+local sweep = csv("sweep","variant,magnitude,accept,hard_block")
+local function scan(name, pool, threshold)
+    for step = 0,100 do
+        local a,b = 0,0
+        for _, r in ipairs(routes) do
+            if r.kind == "extreme" then
+                local c = {}
+                for i = 1,4 do c[i] = r.culture[i] * step / 100 end
+                local accepted,blocked = candidates(c,pool,nil,threshold)
+                a,b = a+accepted,b+blocked
+            end
+        end
+        sweep(name,step/100,a/16,b/16)
+    end
+end
+scan("base",baseline)
+scan("threshold_40",baseline,0.4)
+scan("threshold_60",baseline,0.6)
+local split = population(nil,nil,0.1)
+experiment("split",split)
+scan("split",split)
+sweep()
 experiment("direction",baseline,"direction")
 experiment("distance",baseline,"distance")
 experiment("polar",population("polar"))
@@ -108,7 +130,7 @@ local retention = csv("retention", "from,to,week,staff_loss_grace4,staff_loss_gr
 local scenarios = {{1,1,1,1},{-1,-1,-1,-1},{0,0,0,0},{1,0,-0.5,0.5},{0.5,0.5,0.5,0.5}}
 for _, a in ipairs(scenarios) do
     local staff = {}
-    for _, p in ipairs(baseline) do
+    for _, p in ipairs(split) do
         if model.accept(a,p) then staff[#staff+1] = p end
     end
     local total, old = model.audience(a)
@@ -137,7 +159,7 @@ switch()
 retention()
 
 -- Compare the same intended choices against their rounded counterparts.
-local quant = csv("resolution","levels,accept,decision_flips,fan_mix_tv,mean_axis_error")
+local quant = csv("resolution","levels,accept,decision_flips,fan_mix_tv,mean_axis_error,hard_flips,soft_flips")
 local state = seed
 local function draw()
     state = state * 48271 % 2147483647
@@ -148,6 +170,7 @@ local choices = {}
 for j = 1, samples do choices[j] = {draw()*2-1,draw()*2-1,draw()*2-1,draw()*2-1} end
 for _, levels in ipairs({3,5,0}) do
     local accepted, flips, tv, err = 0,0,0,0
+    local hard = 0
     for _, raw in ipairs(choices) do
         local c = {}
         for i = 1,4 do
@@ -155,14 +178,18 @@ for _, levels in ipairs({3,5,0}) do
             err = err + math.abs(c[i]-raw[i])
         end
         for _, p in ipairs(baseline) do
-            local ok = model.accept(c,p)
+            local ok, conflict = model.accept(c,p)
+            local original, rawConflict = model.accept(raw,p)
             if ok then accepted = accepted + 1 end
-            if ok ~= model.accept(raw,p) then flips = flips + 1 end
+            if ok ~= original then
+                flips = flips + 1
+                if conflict or rawConflict then hard = hard + 1 end
+            end
         end
         local _, actual = model.audience(c)
         local _, ideal = model.audience(raw)
         for i = 1,8 do tv = tv + math.abs(actual[i]-ideal[i])/2 end
     end
-    quant(levels == 0 and "continuous" or tostring(levels),accepted/samples/count,flips/samples/count,tv/samples,err/samples/4)
+    quant(levels == 0 and "continuous" or tostring(levels),accepted/samples/count,flips/samples/count,tv/samples,err/samples/4,hard/samples/count,(flips-hard)/samples/count)
 end
 quant()
