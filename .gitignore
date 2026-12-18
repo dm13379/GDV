@@ -12,3 +12,5 @@
 /acceptance/
 /standalone/
 /standalone-backup-*/
+/.godot-tools/
+/godot/.godot/
