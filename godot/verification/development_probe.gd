@@ -20,7 +20,8 @@ static func capture(session: Session, rows: Array) -> void:
 			total += points
 		rows.append([
 			"quality", category, contribution[1], contribution[2], project.quality[category],
-			project.employee_quality.get(category, 0), project.feature_quality.get(category, 0), total
+			project.get("employee_quality", {}).get(category, 0),
+			project.get("feature_quality", {}).get(category, 0), total
 		])
 	for price: float in Development.PRICES:
 		rows.append(["price", price, Development.price_factor(price)])
