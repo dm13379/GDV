@@ -65,7 +65,20 @@ func _run() -> void:
 	await _capture("freeplay")
 	if not _press("START_GAME"):
 		return
+	await process_frame
+	for amount: SpinBox in game.modal.find_children("*", "SpinBox", true, false):
+		amount.value = 4
+	await _capture("character")
+	if not _press("CONFIRM_AND_START_GAME"):
+		return
 	await _capture("name")
+	if not game.session or not game.session.staff.founder:
+		_fail("Missing player after character confirmation")
+		return
+	for attribute: String in ["intelligence", "vision", "charisma", "speed"]:
+		if game.session.staff.founder.attributes[attribute] != 4:
+			_fail("Player attribute mismatch: " + attribute)
+			return
 	var edit := root.gui_get_focus_owner() as LineEdit
 	if not edit:
 		_fail("Studio name input missing")
