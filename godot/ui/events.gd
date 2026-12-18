@@ -18,10 +18,15 @@ func bind(game: Session) -> void:
 	add_child(tabs)
 	for caption: String in ["Contracts", "Game conventions", "Game awards"]:
 		tabs.add_tab(tr(caption))
+	var restrictions: Array = session.campaign.config.restrictions
+	tabs.set_tab_disabled(0, "contract_work" in restrictions)
+	tabs.set_tab_disabled(1, "game_convention" in restrictions)
+	if tabs.is_tab_disabled(0):
+		tabs.current_tab = 2 if tabs.is_tab_disabled(1) else 1
 	add_child(status)
 	add_child(body)
 	tabs.tab_changed.connect(_refresh)
-	_refresh(0)
+	_refresh(tabs.current_tab)
 
 
 func _refresh(page: int) -> void:
