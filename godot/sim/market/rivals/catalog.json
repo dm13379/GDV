@@ -1,0 +1,1577 @@
+{
+  "companies": {
+    "back_in_the_game_1": {
+      "maximumEmployees": 51,
+      "startingReputation": 180000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 120000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 100000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 50,
+      "legalActionReconsiderReputationDifference": 5000,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "back_in_the_game_1",
+      "ceoSkillLevels": 60,
+      "name": "Fishy Bytes",
+      "startingEmployees": [
+        {
+          "repeatFor": 12,
+          "role": "software_engineer",
+          "level": [
+            4,
+            6
+          ]
+        },
+        {
+          "repeatFor": 3,
+          "role": "artist",
+          "level": [
+            4,
+            6
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 5
+        },
+        {
+          "role": "sound_engineer",
+          "level": 7
+        },
+        {
+          "repeatFor": 2,
+          "role": "designer",
+          "level": [
+            5,
+            6
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 6
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "back_in_the_game_2": {
+      "maximumEmployees": 23,
+      "startingReputation": 80000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 60000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 30000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 30,
+      "legalActionReconsiderReputationDifference": 4000,
+      "intimidationOffset": -80,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "back_in_the_game_2",
+      "ceoSkillLevels": 60,
+      "name": "Lever Corporation",
+      "startingEmployees": [
+        {
+          "repeatFor": 6,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 2
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "back_in_the_game_3": {
+      "maximumEmployees": 16,
+      "startingReputation": 20000,
+      "angerLossPerDay": 0.5,
+      "angerForLegalAction": 50,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 2000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 7,
+      "legalActionReconsiderReputationDifference": 100,
+      "intimidationOffset": -50,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_2_threaten_1",
+      "id": "back_in_the_game_3",
+      "ceoSkillLevels": 60,
+      "name": "5B Games",
+      "startingEmployees": [
+        {
+          "repeatFor": 5,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 2
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "console_domination_1": {
+      "maximumEmployees": 35,
+      "startingReputation": 180000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 100000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 100000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 50,
+      "legalActionReconsiderReputationDifference": 5000,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "console_domination_1",
+      "ceoSkillLevels": 60,
+      "name": "Acts and Vision",
+      "startingEmployees": [
+        {
+          "repeatFor": 10,
+          "role": "software_engineer",
+          "level": [
+            4,
+            6
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            6
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 5
+        },
+        {
+          "repeatFor": 2,
+          "role": "sound_engineer",
+          "level": 7
+        },
+        {
+          "repeatFor": 2,
+          "role": "designer",
+          "level": [
+            5,
+            6
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 6
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "console_domination_2": {
+      "maximumEmployees": 22,
+      "startingReputation": 60000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 45000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 30000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 30,
+      "legalActionReconsiderReputationDifference": 4000,
+      "intimidationOffset": -80,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "console_domination_2",
+      "ceoSkillLevels": 60,
+      "name": "Unlogic Entertainment",
+      "startingEmployees": [
+        {
+          "repeatFor": 6,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 2
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "console_domination_3": {
+      "maximumEmployees": 15,
+      "startingReputation": 16000,
+      "angerLossPerDay": 0.5,
+      "angerForLegalAction": 50,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 2000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 7,
+      "legalActionReconsiderReputationDifference": 100,
+      "intimidationOffset": -50,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_2_threaten_1",
+      "id": "console_domination_3",
+      "ceoSkillLevels": 60,
+      "name": "Extramassive Games",
+      "startingEmployees": [
+        {
+          "repeatFor": 4,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 2
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "pay_denbts_1": {
+      "maximumEmployees": 49,
+      "startingReputation": 160000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 120000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 80000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 40,
+      "legalActionReconsiderReputationDifference": 5000,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "pay_denbts_1",
+      "ceoSkillLevels": 60,
+      "name": "Arx Studios",
+      "startingEmployees": [
+        {
+          "repeatFor": 12,
+          "role": "software_engineer",
+          "level": [
+            4,
+            6
+          ]
+        },
+        {
+          "repeatFor": 3,
+          "role": "artist",
+          "level": [
+            4,
+            6
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 5
+        },
+        {
+          "role": "sound_engineer",
+          "level": 7
+        },
+        {
+          "repeatFor": 2,
+          "role": "designer",
+          "level": [
+            5,
+            6
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 6
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "pay_denbts_2": {
+      "maximumEmployees": 25,
+      "startingReputation": 80000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 60000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 30000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 25,
+      "legalActionReconsiderReputationDifference": 4000,
+      "intimidationOffset": -80,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "pay_denbts_2",
+      "ceoSkillLevels": 60,
+      "name": "Mega Blast Games",
+      "startingEmployees": [
+        {
+          "repeatFor": 6,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 2
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "pay_denbts_3": {
+      "maximumEmployees": 20,
+      "startingReputation": 30000,
+      "angerLossPerDay": 0.5,
+      "angerForLegalAction": 50,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 4000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 10,
+      "legalActionReconsiderReputationDifference": 100,
+      "intimidationOffset": -50,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_2_threaten_1",
+      "id": "pay_denbts_3",
+      "ceoSkillLevels": 60,
+      "name": "Chum Games",
+      "startingEmployees": [
+        {
+          "repeatFor": 5,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 2
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "ravioli_and_pepperoni_1": {
+      "maximumEmployees": 87,
+      "startingReputation": 200000,
+      "angerLossPerDay": 0.33,
+      "threatToPlayerOnReputation": 120000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 100000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "initialCallDialogue": "call_ceo_rnp_initial",
+      "angerForLegalAction": 50,
+      "ceoLevel": 8,
+      "preBankruptBuyoutCostMultiplier": 30,
+      "legalActionReconsiderReputationDifference": 5000,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_rnp_1",
+      "id": "ravioli_and_pepperoni_1",
+      "ceoSkillLevels": 60,
+      "name": "Arts of Electrics",
+      "startingEmployees": [
+        {
+          "repeatFor": 20,
+          "role": "software_engineer",
+          "level": [
+            4,
+            8
+          ]
+        },
+        {
+          "repeatFor": 6,
+          "role": "artist",
+          "level": [
+            4,
+            8
+          ]
+        },
+        {
+          "repeatFor": 3,
+          "role": "manager",
+          "level": [
+            5,
+            9
+          ]
+        },
+        {
+          "reeatFor": 4,
+          "role": "sound_engineer",
+          "level": [
+            5,
+            8
+          ]
+        },
+        {
+          "repeatFor": 4,
+          "role": "designer",
+          "level": [
+            5,
+            8
+          ]
+        },
+        {
+          "repeatFor": 3,
+          "role": "writer",
+          "level": [
+            5,
+            8
+          ]
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 59.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          2400
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main"
+    },
+    "rival_company_1": {
+      "maximumEmployees": 31,
+      "startingReputation": 100000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 1500,
+      "angerForLegalAction": 50,
+      "startingFunds": 100000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "legalActionReconsiderReputationDifference": 100,
+      "maleCEO": true,
+      "preBankruptBuyoutCostMultiplier": 10,
+      "infiniteFunds": true,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "ceoLevel": 4,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "rival_company_1",
+      "ceoSkillLevels": 60,
+      "name": "Bombastic Games",
+      "startingEmployees": [
+        {
+          "repeatFor": 12,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 3,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 6
+        },
+        {
+          "repeatFor": 2,
+          "role": "sound_engineer",
+          "level": [
+            5,
+            6
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "designer",
+          "level": [
+            5,
+            7
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "writer",
+          "level": [
+            4,
+            6
+          ]
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "rival_company_2": {
+      "maximumEmployees": 68,
+      "startingReputation": 300000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 200000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 200000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 20,
+      "legalActionReconsiderReputationDifference": 100,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_2_threaten_1",
+      "id": "rival_company_2",
+      "ceoSkillLevels": 60,
+      "name": "idea! Entertainment",
+      "startingEmployees": [
+        {
+          "repeatFor": 25,
+          "role": "software_engineer",
+          "level": [
+            4,
+            8
+          ]
+        },
+        {
+          "repeatFor": 5,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "manager",
+          "level": 6
+        },
+        {
+          "repeatFor": 2,
+          "role": "sound_engineer",
+          "level": [
+            5,
+            7
+          ]
+        },
+        {
+          "repeatFor": 4,
+          "role": "designer",
+          "level": [
+            4,
+            7
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    },
+    "rival_company_3": {
+      "maximumEmployees": 22,
+      "startingReputation": 100000,
+      "angerLossPerDay": 0.5,
+      "threatToPlayerOnReputation": 100000,
+      "legalActionDialogue": "rival_company_legal_action_1",
+      "startingFunds": 50000000,
+      "playerLegalActionDialogue": "player_legal_action_1",
+      "angerForLegalAction": 50,
+      "ceoLevel": 4,
+      "preBankruptBuyoutCostMultiplier": 15,
+      "legalActionReconsiderReputationDifference": 100,
+      "intimidationOffset": -100,
+      "retaliationFactor": 0,
+      "maximumEmployeeSkillRange": 15,
+      "intimidationLossPerDay": 0.25,
+      "threatenDialogue": "rival_company_threaten_1",
+      "id": "rival_company_3",
+      "ceoSkillLevels": 60,
+      "name": "Sips' Games",
+      "startingEmployees": [
+        {
+          "repeatFor": 10,
+          "role": "software_engineer",
+          "level": [
+            3,
+            4
+          ]
+        },
+        {
+          "repeatFor": 2,
+          "role": "artist",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "manager",
+          "level": 5
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "designer",
+          "level": [
+            4,
+            5
+          ]
+        },
+        {
+          "role": "writer",
+          "level": 4
+        }
+      ],
+      "slander": {
+        "chancePerSuspicion": -1,
+        "chancePerIntimidation": -0.7,
+        "minimumAnger": 5,
+        "chance": 40,
+        "chancePerAnger": 0.5,
+        "cooldown": 20
+      },
+      "minimumPrice": 4.99,
+      "maximumPrice": 49.99,
+      "maximumPlatformExpirationAge": 40,
+      "employeeCirculation": {
+        "leaveTime": [
+          120,
+          1200
+        ]
+      },
+      "employeeStealing": {
+        "intimidationOnPlayerStealSuccess": 10,
+        "chance": 20,
+        "intimidationOnStealFail": 1,
+        "roundingSegment": 50,
+        "intimidationOnStealSuccess": -2,
+        "angerOnPlayerStealFail": 19,
+        "chancePerAnger": 0.8,
+        "minimumOfferedCash": 100,
+        "angerOnPlayerStealSuccess": 8,
+        "angerOnStealSuccess": -4,
+        "angerOnStealFail": -5,
+        "maximumOfferedCash": 400,
+        "extraCashPerCurrentSalary": 0.035,
+        "intimidationOnPlayerStealFail": 1,
+        "failStealEmployeeRelationshipChange": -5,
+        "chancePerIntimidation": -1,
+        "cooldown": 80
+      },
+      "stealEmployeeRelationshipChange": -10,
+      "failStealEmployeeRelationshipChange": -3,
+      "relationshipRestoreAmount": 1,
+      "switchToPlayerTime": 10,
+      "callDialogue": "call_ceo_main",
+      "initialCallDialogue": "call_ceo_initial"
+    }
+  },
+  "slander": {
+    "shitpost_online": {
+      "angerChancePerSuspicion": 1,
+      "cost": 0,
+      "baseAngerChance": 5,
+      "unusableByRivals": true,
+      "reputationPercentageDrop": 0.01,
+      "suspicionIncrease": 5,
+      "relationshipChange": -2,
+      "angerChange": 5,
+      "minimumSuccessChance": 5,
+      "id": "shitpost_online",
+      "baseSuccessChance": 20,
+      "intimidationChange": 2,
+      "display": "Spread misinformation",
+      "description": "Make up the craziest lies about the rival game studio in your free time. Some people might be gullible enough to believe it.",
+      "chanceDropPerSuspicion": 0.8666666666666667,
+      "reputationDrop": [
+        15,
+        25
+      ]
+    },
+    "light_slander": {
+      "baseAngerChance": 20,
+      "angerChange": 20,
+      "suspicionIncrease": 25,
+      "cost": 10000,
+      "angerChancePerSuspicion": 1,
+      "intimidationChange": 4,
+      "minimumSuccessChance": 5,
+      "reputationPercentageDrop": 0.05,
+      "id": "light_slander",
+      "baseSuccessChance": 90,
+      "relationshipChange": -10,
+      "display": "Light slander",
+      "description": "Spread facts laced with little lies about the rival game company, slightly impacting its reputation.",
+      "chanceDropPerSuspicion": 0.6,
+      "reputationDrop": [
+        200,
+        300
+      ]
+    },
+    "medium_slander": {
+      "baseAngerChance": 40,
+      "angerChange": 50,
+      "suspicionIncrease": 40,
+      "cost": 20000,
+      "angerChancePerSuspicion": 1,
+      "intimidationChange": 10,
+      "minimumSuccessChance": 2,
+      "reputationPercentageDrop": 0.1,
+      "id": "medium_slander",
+      "baseSuccessChance": 75,
+      "relationshipChange": -20,
+      "display": "Moderate slander",
+      "description": "Morph facts into lies about the rival game company and its games, moderately impacting its reputation.",
+      "chanceDropPerSuspicion": 0.5666666666666667,
+      "reputationDrop": [
+        750,
+        1100
+      ]
+    },
+    "heavy_slander": {
+      "baseAngerChance": 60,
+      "angerChange": 100,
+      "suspicionIncrease": 70,
+      "cost": 40000,
+      "angerChancePerSuspicion": 1,
+      "intimidationChange": 20,
+      "minimumSuccessChance": 0,
+      "reputationPercentageDrop": 0.15,
+      "id": "heavy_slander",
+      "baseSuccessChance": 60,
+      "relationshipChange": -30,
+      "display": "Heavy slander",
+      "description": "Spread near-complete misinformation about the rival game company, its games and the employees, heavily impacting its reputation.",
+      "chanceDropPerSuspicion": 0.5333333333333333,
+      "reputationDrop": [
+        1600,
+        2400
+      ]
+    }
+  },
+  "maps": [
+    {
+      "startMoney": 400000,
+      "file": "story_mode",
+      "name": "Introduction",
+      "rivals": [
+        "rival_company_1",
+        "rival_company_2",
+        "rival_company_3"
+      ],
+      "rivalBuildings": {
+        "rival_company_1": "office_medium_6",
+        "rival_company_3": "office_medium_8",
+        "rival_company_2": "office_medium_7"
+      }
+    },
+    {
+      "startMoney": 400000,
+      "file": "back_in_the_game",
+      "name": "Back in the Game",
+      "rivals": [
+        "back_in_the_game_1",
+        "back_in_the_game_2",
+        "back_in_the_game_3"
+      ],
+      "rivalBuildings": {
+        "back_in_the_game_1": [
+          "back_in_the_game_office_3",
+          "office_medium_7"
+        ],
+        "back_in_the_game_2": "back_in_the_game_office_2",
+        "back_in_the_game_3": "back_in_the_game_office_4"
+      },
+      "startingEmployees": [
+        {
+          "role": "software_engineer",
+          "repeatFor": 2,
+          "level": [
+            3,
+            5
+          ]
+        },
+        {
+          "role": "software_engineer",
+          "level": 6
+        },
+        {
+          "role": "designer",
+          "level": 4
+        },
+        {
+          "role": "manager",
+          "level": 4
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "artist",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "startMoney": 500000,
+      "file": "pay_denbts",
+      "name": "Pay Debts",
+      "rivals": [
+        "pay_denbts_1",
+        "pay_denbts_2",
+        "pay_denbts_3"
+      ],
+      "rivalBuildings": {
+        "pay_denbts_1": [
+          "pay_denbts_office_2",
+          "pay_denbts_office_5"
+        ],
+        "pay_denbts_3": "pay_denbts_office_4",
+        "pay_denbts_2": "pay_denbts_office_3"
+      },
+      "startingEmployees": [
+        {
+          "role": "software_engineer",
+          "repeatFor": 2,
+          "level": [
+            3,
+            5
+          ]
+        },
+        {
+          "role": "software_engineer",
+          "level": 6
+        },
+        {
+          "role": "designer",
+          "level": 4
+        },
+        {
+          "role": "manager",
+          "level": 4
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "artist",
+          "level": 4
+        }
+      ]
+    },
+    {
+      "startMoney": 200000,
+      "file": "ravioli_and_pepperoni",
+      "name": "Ravioli and Pepperoni",
+      "rivals": [
+        "ravioli_and_pepperoni_1"
+      ],
+      "rivalBuildings": {
+        "ravioli_and_pepperoni_1": [
+          "ravioli_and_pepperoni_1",
+          "ravioli_and_pepperoni_2"
+        ]
+      }
+    },
+    {
+      "startMoney": 1000000,
+      "file": "console_domination",
+      "name": "Console Domination",
+      "rivals": [
+        "console_domination_1",
+        "console_domination_2",
+        "console_domination_3"
+      ],
+      "startingEmployees": [
+        {
+          "role": "software_engineer",
+          "level": 6
+        },
+        {
+          "role": "designer",
+          "level": 4
+        },
+        {
+          "role": "manager",
+          "level": 4
+        },
+        {
+          "role": "sound_engineer",
+          "level": 5
+        },
+        {
+          "role": "artist",
+          "level": 4
+        }
+      ]
+    }
+  ]
+}
