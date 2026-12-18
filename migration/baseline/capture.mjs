@@ -3,8 +3,9 @@ import { join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 
 const screens = process.argv[3] === "--screens"
-const projects = process.argv[3] === "--projects"
-if (process.argv.length !== (screens || projects ? 4 : 3)) throw Error("用法 node migration/baseline/capture.mjs 输出目录 [--screens | --projects]")
+const continuous = process.argv[3] === "--continuous"
+const projects = continuous || process.argv[3] === "--projects"
+if (process.argv.length !== (screens || projects ? 4 : 3)) throw Error("用法 node migration/baseline/capture.mjs 输出目录 [--screens | --projects | --continuous]")
 const output = resolve(process.argv[2])
 const root = resolve(import.meta.dirname, "../..")
 const source = join(root, "standalone")
@@ -77,9 +78,15 @@ function run(phase) {
   if (result.status !== 0) throw Error([phase, result.status, result.stderr, ...lines.slice(-15)].join("\n"))
   const expected = phase === "restart" ? restart : phase === "screens" ?
     baseline.slice(0, baseline.findIndex(line => line.startsWith("studio|")) + 1) : baseline
-  const observed = phase === "project" ? [...lines.slice(0, baseline.length - 2), ...lines.slice(-2)] : lines
-  for (let i = 0; i < Math.max(expected.length, observed.length); i++) {
-    if (expected[i] !== observed[i]) throw Error(`${phase} 第 ${i+1} 行差异 ${expected[i]} → ${observed[i]}`)
+  // Only the prefix up to the save point has an identical action sequence in the continuous run.
+  const sharedEnd = baseline.findIndex(line => line.startsWith("preview|"))
+  const continuousContract = rows => [...rows.slice(0, sharedEnd),
+    ...rows.slice(sharedEnd).filter(line => /^(loan|month|end|menu|complete)(\||$)/.test(line))]
+  const reference = continuous ? continuousContract(expected) : expected
+  const observed = continuous ? continuousContract(lines) :
+    phase === "project" ? [...lines.slice(0, expected.length - 2), ...lines.slice(-2)] : lines
+  for (let i = 0; i < Math.max(reference.length, observed.length); i++) {
+    if (reference[i] !== observed[i]) throw Error(`${phase} 第 ${i+1} 行差异 ${reference[i]} → ${observed[i]}`)
   }
   return read(log + ".precise").trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
 }
@@ -88,17 +95,27 @@ try {
   cpSync(join(source, "project"), project, { recursive: true })
   for (const name of ["main.lua", "conf.lua"]) renameSync(join(project, name), join(project, "original_" + name))
   writeFileSync(join(project, "main.lua"), main
+    .replace('love.filesystem.load("save_probe.lua")()', save => projects
+      ? 'observeRivalBoosts("before")\n    ' + (continuous ? 'love.update(1/60)' : save) + '\n    observeRivalBoosts("after")' : save)
     .replace("mode:begin()", () => [inputProbe, bribeProbe, projectProbe].filter(Boolean)
       .map(probe => 'do\n' + probe + '\nend\n').join("") + '    mode:begin()')
     .replace('record("world",', () => 'do\n' + platformProbe + '\nend\ndo\n' + trendProbe + '\nend\n    record("world",')
     .replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
   writeFileSync(join(project, "conf.lua"), conf)
   for (const name of ["save", "reload"]) cpSync(join(probes, name + ".lua"), join(project, name + "_probe.lua"))
-  const traces = { trace: run("project"), restart: run("restart") }
+  const traces = { trace: run("project") }
+  if (!continuous) traces.restart = run("restart")
   const rowsFrom = suffix => read(platformLog + suffix).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
   traces.platform = rowsFrom("")
   traces.trends = read(join(scratch, "project.txt.trends")).trimEnd().split(/\r?\n/).map(line => line.split("|").map(Number))
-  if (projects) traces["rival-projects"] = rowsFrom(".projects")
+  if (projects) {
+    const records = rowsFrom(".projects")
+    traces["rival-projects"] = records
+    traces[continuous ? "team-continuous" : "team-reload"] = records.filter(([kind, day, , phase, , , task]) =>
+      kind === "load_team" || (kind === "boost" && phase !== "daily") ||
+      ([1, 5, 50, 100, 150, 240].includes(Math.floor(day)) &&
+        (kind === "boost" || kind === "daily" || (kind === "active" && task !== "nil"))))
+  }
   traces["platform-input"] = rowsFrom(".input").map(([time, rating, theme, genre, ...ids]) => [time, rating, theme, genre, ids])
   traces["platform-daily"] = rowsFrom(".daily")
   traces.bribes = rowsFrom(".bribes").map(([day, company_id, reviewer_id, index, draw, project, player_known, already_revealed, before, after, revealed]) =>

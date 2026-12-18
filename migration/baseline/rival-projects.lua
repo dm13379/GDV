@@ -23,6 +23,80 @@ local function snapshot(company, game, kind)
     assert(log:flush())
 end
 
+local function boosts(company, phase)
+    local team = company.team
+    local fields = {}
+    for _, employee in ipairs(company.activeEmployees) do
+        local work = employee:getTask()
+        if work and work.workField then fields[work.workField] = true end
+    end
+    for _, skill in ipairs(skills.registered) do
+        local field = skill.id
+        if fields[field] then
+            emit("boost", timeline:getTime(), company:getID(), phase, field,
+                team:getSkillDevSpeedAffector(field), team.activeDevSpeedBoosts[field],
+                team.employeeDevSpeedBoosts[field])
+            local sums, roles = {}, {}
+            for _, employee in ipairs(company:getEmployees()) do
+                local role = employee:getRole()
+                if not sums[role] then
+                    roles[#roles + 1] = role
+                    sums[role] = {0, 0}
+                end
+                local value = employee:getSkillDevBoost(field) - 1
+                sums[role][1] = sums[role][1] + value
+                if not team.busyEmployees[employee] then sums[role][2] = sums[role][2] + value end
+            end
+            for _, role in ipairs(roles) do
+                emit("role_boost", timeline:getTime(), company:getID(), phase, field,
+                    role, sums[role][1], sums[role][2])
+            end
+        end
+    end
+    assert(log:flush())
+end
+
+function observeRivalBoosts(phase)
+    for _, company in ipairs(rivalGameCompanies:getCompanies()) do boosts(company, phase) end
+end
+
+local function loadState(company, phase)
+    local team = company.team
+    local available, busy, loading = 0, 0, 0
+    for _, employee in ipairs(team.members) do
+        if employee:isAvailable() then available = available + 1 end
+        if team.busyEmployees[employee] then busy = busy + 1 end
+        if employee._loading then loading = loading + 1 end
+    end
+    for _, skill in ipairs(skills.registered) do
+        local id = skill.id
+        emit("load_team", timeline:getTime(), company:getID(), phase, id,
+            team.realDevSpeedBoosts[id], team.activeDevSpeedBoosts[id], team.employeeDevSpeedBoosts[id],
+            #team.members, available, busy, loading)
+    end
+end
+
+local build = team.buildSkillDevSpeedAffectors
+function team:buildSkillDevSpeedAffectors(...)
+    build(self, ...)
+    if self.owner and self.owner.team == self and self.owner._loading then
+        loadState(self.owner, "built")
+    end
+end
+local post = team.postLoad
+function team:postLoad(...)
+    post(self, ...)
+    if self.owner.team == self then loadState(self.owner, "assigned") end
+end
+local loaded = developer.postLoad
+function developer:postLoad(...)
+    loaded(self, ...)
+    local company = self:getEmployer()
+    if not company:isPlayer() and company.employees[#company.employees] == self then
+        loadState(company, "available")
+    end
+end
+
 local newDay = rivalGameCompany.handleNewDay
 function rivalGameCompany:handleNewDay(...)
     newDay(self, ...)
@@ -37,9 +111,9 @@ function rivalGameCompany:handleNewDay(...)
             work and work:getTaskType(), work and work.finishedWork, field,
             field and employee:getSkillLevel(field), work and work.progressValue,
             work and work.progressTime, work and employee.familiarity[work.familiarityID],
-            work and work.progressDelay)
+            work and work.progressDelay, field and employee:getSkillDevBoost(field))
     end
-    assert(log:flush())
+    boosts(self, "daily")
 end
 
 local handle = rivalGameCompany.handleEvent
