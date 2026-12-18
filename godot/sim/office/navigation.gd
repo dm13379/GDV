@@ -21,7 +21,10 @@ static func find_path(level: Dictionary, start: Vector2i, end: Vector2i) -> Arra
 	var indices: Dictionary[Vector2i, int] = {}
 	var tiles: Dictionary = level.tiles
 	for pos: Vector2i in tiles:
-		var floor_data: Dictionary = Catalog.FLOORS[tiles[pos].id]
+		var floor_id: int = tiles[pos].id
+		if floor_id == 0:
+			continue
+		var floor_data: Dictionary = Catalog.FLOORS[floor_id]
 		if pos != start:
 			if not floor_data.pedestrianTile or (pos != end and level.blocked.has(pos)):
 				continue
