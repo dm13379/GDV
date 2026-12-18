@@ -8,6 +8,13 @@ const REVIEWERS := {
 	"reviewer_4": {"name": "Gaming Nexus", "accept": 10, "extra": 40, "reveal": 0, "per_point": 6000.0, "base": 10, "cap": 80, "threshold": 15000, "per_percent": 150.0},
 }
 
+const INQUIRIES := {
+	"legit_reviews": "他们以公正出名，听说也收过一两次钱。就算你开高价，他们也很可能拒绝，甚至会公开这件事，砸了你的招牌。",
+	"reviewer_2": "他们有庞大的读者群，对新人和小工作室没什么兴趣。不过他们需要合作经费，很乐意拿游戏评分做笔双方都满意的交易。",
+	"reviewer_3": "IGM 的人气仅次于 GamesBomb，评测通常很公正，偶尔也和开发商做交易。小钱很难打动他们，多出点钱就有机会。",
+	"reviewer_4": "他们的读者不多，但评分很稳定。只要钱给够，合作机会大概是五五开。即使拒绝，他们也绝不会宣扬出去。",
+}
+
 var interview := Interview.new()
 var revealed_count: int = 0
 var last_bribe: float = 0.0
@@ -20,6 +27,13 @@ var _invitations: Dictionary = {}
 var _available_at: Dictionary = {}
 var _automatic: Dictionary = {}
 var _next_interview: float = 0.0
+
+
+func reviewers() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for id: String in REVIEWERS:
+		result.append({"id": id, "name": REVIEWERS[id].name, "known": known_chances.has(id), "inquiry": INQUIRIES[id]})
+	return result
 
 
 func bribe(project: Dictionary, reviewer: String, amount: int, _funds: int, rng: RandomNumberGenerator) -> Dictionary:
@@ -111,14 +125,14 @@ func advance_week(day: float, projects: Dictionary, year: int, month: int, reput
 			continue
 		if not _pending.has(id) or project.get("review_count", 4 if project.rating > 0 else 0) < REVIEWERS.size():
 			continue
-		var reviewers: Array = _pending[id]
+		var revealers: Array = _pending[id]
 		_pending.erase(id)
 		var opinion: int = 0
-		for reviewer: String in reviewers:
+		for reviewer: String in revealers:
 			if not known_chances.has(reviewer):
 				opinion -= 20
 				known_chances[reviewer] = true
-		revealed_count += reviewers.size()
+		revealed_count += revealers.size()
 		last_bribe = day
 		var delta: float = project.score - project.rating
 		var loss: float = 500.0
@@ -127,7 +141,7 @@ func advance_week(day: float, projects: Dictionary, year: int, month: int, reput
 		if year > 2003 or (year == 2003 and month >= 2):
 			loss *= 3.0
 		_losses[id] = roundi(loss * pow(revealed_count, 1.5))
-		events.append({"type": "bribe_revealed", "project_id": id, "reviewers": reviewers, "reputation_gain": -_losses[id], "opinion_gain": opinion})
+		events.append({"type": "bribe_revealed", "project_id": id, "reviewers": revealers, "reputation_gain": -_losses[id], "opinion_gain": opinion})
 	return events
 
 
