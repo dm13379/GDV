@@ -112,6 +112,25 @@ func _finance() -> void:
 	_label(loan, tr("Interest rate: LOAN/month").replace("LOAN", _cash(account.interest())))
 	_button(loan, "− " + _cash(Finance.LOAN_STEP), _loan.bind(-Finance.LOAN_STEP)).disabled = account.loan == 0
 	_button(loan, "+ " + _cash(Finance.LOAN_STEP), _loan.bind(Finance.LOAN_STEP)).disabled = account.loan >= Finance.MAX_LOAN
+	var costs := studio.market.mmo.monthly_costs()
+	var expenses := {
+		tr("Office expenses"): 0, tr("Employee salaries"): 0,
+		tr("Rented servers"): costs.rent, tr("Server running costs"): costs.servers,
+		tr("Customer support costs"): costs.support
+	}
+	for cost: int in studio.office.monthly_costs(studio.staff.employees).values():
+		expenses[tr("Office expenses")] += cost
+	for salary in studio.staff.salaries():
+		expenses[tr("Employee salaries")] += salary
+	var total_expenses := 0.0
+	for value: float in expenses.values():
+		total_expenses += value
+	var summary := _label(content, tr("Monthly costs") + "   " + _cash(total_expenses))
+	summary.mouse_filter = MOUSE_FILTER_STOP
+	summary.tooltip_text = tr("Expenses breakdown")
+	for key: String in expenses:
+		var percentage: float = expenses[key] * 100.0 / total_expenses if total_expenses else 0.0
+		summary.tooltip_text += "\n%s: %s (%.1f%%)" % [key, _cash(expenses[key]), percentage]
 	var table := GridContainer.new()
 	table.columns = account.history.size() + 1
 	content.add_child(table)
@@ -143,7 +162,8 @@ func _loan(amount: int) -> void:
 func _servers() -> void:
 	var mmo := studio.market.mmo
 	_label(content, tr("Server capacity") + "   %d" % mmo.capacity(), GOLD)
-	_label(content, tr("Monthly costs") + "   " + _cash(mmo.monthly_rent()))
+	var costs := mmo.monthly_costs()
+	_label(content, tr("Monthly costs") + "   " + _cash(costs.rent + costs.servers + costs.support))
 	for support in [false, true]:
 		var row := HBoxContainer.new()
 		content.add_child(row)
@@ -169,6 +189,9 @@ func _servers() -> void:
 			if is_equal_approx(game.fee, fee):
 				fees.select(fees.item_count - 1)
 		fees.item_selected.connect(_set_fee.bind(id))
+		_button(row, tr("Consult"), _request.bind(id, false))
+		var feedback := _button(row, tr("Analyze feedback"), _request.bind(id, true))
+		feedback.disabled = game.evaluations <= 0 or game.manager > 0
 		_button(row, tr("Announce shutdown"), _announce.bind(id)).disabled = game.announced
 		_button(row, tr("Shut down"), _confirm_shutdown.bind(id))
 
@@ -190,6 +213,15 @@ func _rent(support: bool, change: int) -> void:
 
 func _set_fee(index: int, id: String) -> void:
 	studio.market.mmo.set_fee(id, FEES[index])
+
+func _request(id: String, feedback: bool) -> void:
+	var mmo := studio.market.mmo
+	var available := mmo.begin_feedback(id) if feedback else mmo.consult(id)
+	if available:
+		closed.emit()
+	else:
+		_page(4)
+		_label(content, tr("No available manager"), GOLD)
 
 func _announce(id: String) -> void:
 	studio.market.mmo.announce_shutdown(id)
