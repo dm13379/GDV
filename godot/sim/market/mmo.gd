@@ -23,6 +23,7 @@ class Subscription:
 	var misc_day: float
 	var manager: int
 	var progress: float
+	var practice: float
 	var work: int
 	var declines: int
 	var mentioned_decline: bool
@@ -183,6 +184,7 @@ func begin_feedback(id: String) -> bool:
 		if _staff.management.reserve(_staff, person, "feedback_analysis_task"):
 			game.manager = person
 			game.progress = 0
+			game.practice = _campaign.rng.randf_range(1, 2)
 			game.work = 0
 			return true
 	return false
@@ -198,6 +200,14 @@ func advance_feedback(delta: float, rng: RandomNumberGenerator) -> void:
 			continue
 		if not _staff.available(person) or _staff.paths.has(person) or _staff.employees[person].desk < 0:
 			continue
+		var employee: RefCounted = _staff.employees[person]
+		game.practice -= delta
+		var residue := game.practice
+		while residue <= 0:
+			var level := minf(employee.max_skill_level("development") * 0.8, employee.skills.development)
+			employee.increase_skill("development", rng.randi_range(15, 20) + level)
+			residue += game.practice
+			game.practice = residue if residue > 0 else rng.randf_range(1.5, 2)
 		var amount: float = delta * _staff.management.work_rate(_staff, person)
 		var ready := game.progress <= 0
 		game.progress -= amount
