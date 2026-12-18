@@ -18,16 +18,50 @@ const MEDIA := {
 var _highest: Dictionary = {}
 var _adaptive: Dictionary = {}
 var _features: Dictionary = {}
+var _matches: Dictionary = {}
+var _impacts: Dictionary = {}
+
+
+func setup(settings: Dictionary, rng: RandomNumberGenerator) -> void:
+	_matches.clear()
+	_impacts.clear()
+	if settings.get("randomize_genre_theme", false):
+		for theme: String in Catalog.THEMES:
+			_matches[theme] = _permutation(Catalog.THEMES[theme].match, rng)
+	if settings.get("randomize_genre_quality", false):
+		for genre: String in Catalog.GENRES:
+			_impacts[genre] = _permutation(Catalog.GENRES[genre].scoreImpact, rng)
+
+
+static func _permutation(table: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var keys := table.keys()
+	var values := table.values()
+	var result := {}
+	while not keys.is_empty():
+		var key: String = keys.pop_at(rng.randi_range(0, keys.size() - 1))
+		result[key] = values.pop_at(rng.randi_range(0, values.size() - 1))
+	return result
+
+
+func theme_match(theme: String, genre: String) -> float:
+	return _matches.get(theme, Catalog.THEMES[theme].match)[genre]
+
+
+func impact(genre: String) -> Dictionary:
+	return _impacts.get(genre, Catalog.GENRES[genre].scoreImpact)
 
 
 func snapshot() -> Dictionary:
-	return {"highest": _highest, "adaptive": _adaptive, "features": _features}.duplicate(true)
+	return {"highest": _highest, "adaptive": _adaptive, "features": _features,
+		"matches": _matches, "impacts": _impacts}.duplicate(true)
 
 
 func restore(data: Dictionary) -> void:
 	_highest = data.highest.duplicate(true)
 	_adaptive = data.adaptive.duplicate(true)
 	_features = data.features.duplicate(true)
+	_matches = data.matches.duplicate(true)
+	_impacts = data.impacts.duplicate(true)
 
 
 func record_release(game: Dictionary) -> void:
@@ -64,11 +98,15 @@ func record_release(game: Dictionary) -> void:
 				levels[aspect] = move_toward(levels.get(aspect, value), value, 4.0)
 
 
-func _standard(game: Dictionary, included: Dictionary) -> Dictionary:
+static func annual_features(game: Dictionary) -> Array:
 	var latest: int = Catalog.STANDARDS.keys().min()
 	for year: int in Catalog.STANDARDS:
 		if year <= game.year and year > latest:
 			latest = year
+	return Catalog.STANDARDS[latest][game.dev_type]
+
+
+func _standard(game: Dictionary, included: Dictionary) -> Dictionary:
 	var categories := {}
 	for id: String in included:
 		var data: Dictionary = Catalog.TASKS.get(id, Engines.FEATURES.get(id, {}))
@@ -76,7 +114,7 @@ func _standard(game: Dictionary, included: Dictionary) -> Dictionary:
 			categories[data.optionCategory] = true
 	var standard := {}
 	var fraction := clampf((float(game.year) - 1993.0 + float(game.get("day_of_year", 0)) / 240.0) / 13.0, 0.0, 1.0)
-	for id: String in Catalog.STANDARDS[latest][game.dev_type]:
+	for id: String in annual_features(game):
 		var data: Dictionary = Catalog.TASKS.get(id, Engines.FEATURES.get(id))
 		var metadata: Dictionary = Catalog.ENGINE_STANDARDS.get(id, data)
 		if metadata.get("optionalForStandard", true) and not included.has(id):
@@ -124,7 +162,7 @@ func evaluate(game: Dictionary, issue_multiplier: float = 1.0) -> Dictionary:
 	var included: Dictionary = game.features.duplicate()
 	included.merge(game.engine_features)
 	var standard := _standard(game, included)
-	var impact: Dictionary = Catalog.GENRES[game.genre].scoreImpact
+	var weights := impact(game.genre)
 	var aspects := {}
 	var score := 0.0
 	var divisor := 0.0
@@ -136,7 +174,7 @@ func evaluate(game: Dictionary, issue_multiplier: float = 1.0) -> Dictionary:
 		var desired := float(standard.get(id, 0)) * float(game.scale)
 		if desired <= 0.0 or not game.quality.has(id):
 			continue
-		var weight: float = impact[id]
+		var weight: float = weights[id]
 		var ratio := minf(1.1, float(game.quality[id]) / desired)
 		var points := ratio * weight
 		distance = maxf(distance, 1.0 - ratio)
@@ -170,6 +208,7 @@ func evaluate(game: Dictionary, issue_multiplier: float = 1.0) -> Dictionary:
 	return {
 		"score": score, "rating": clampf(score * 10.0, 1.0, 10.0), "standard": standard,
 		"distance": distance, "below": distance > 0, "opinion_loss": opinion_loss, "aspects": aspects,
+		"weights": weights, "theme_match": theme_match(game.theme, game.genre),
 	}
 
 
@@ -181,7 +220,47 @@ static func individual(verdict: Dictionary, rng: RandomNumberGenerator, bribe_bo
 	return minf(9.0, final_rating) if verdict.distance >= 0.15 and verdict.below else final_rating
 
 
-static func publish(game: Dictionary, rng: RandomNumberGenerator, max_scale: float) -> Dictionary:
+static func _remarks(game: Dictionary) -> Array[String]:
+	var result: Array[String] = []
+	var weakest := ""
+	var threshold := 0.4
+	for aspect: String in game.verdict.aspects:
+		if game.verdict.weights[aspect] > 1 and game.verdict.aspects[aspect] < threshold:
+			threshold = game.verdict.aspects[aspect]
+			weakest = aspect
+	if not weakest.is_empty():
+		result.append(String(TranslationServer.translate("LOW_CONTRIBUTING_ASPECT_3")).replace("ASPECT", weakest.replace("_", " ")))
+	var affinity: float = game.verdict.theme_match
+	var key := "BAD_THEME_GENRE_MATCH_1"
+	if affinity >= 1.25:
+		key = "GREAT_THEME_GENRE_MATCH_1"
+	elif affinity >= 1.1:
+		key = "GOOD_THEME_GENRE_MATCH_1"
+	elif affinity == 1.0:
+		key = "AVERAGE_THEME_GENRE_MATCH_1"
+	result.append(String(TranslationServer.translate(key)).replace("GENRE", Catalog.GENRES[game.genre].display).replace("THEME", Catalog.THEMES[game.theme].display))
+	return result
+
+
+static func _opinion(game: Dictionary, rating: float, reputation: float) -> float:
+	var reduction := clampf((reputation - 10000.0) / 40000.0, 0.0, 1.0)
+	var gain := 20.0 - 10.0 * reduction
+	var quality := lerpf(game.real_rating, rating, 0.25)
+	var drm_mult := 1.0
+	if quality <= 1:
+		gain = -10.0 * (1.0 + reduction)
+	elif quality <= 5:
+		var loss := (5.0 - quality) / 4.0
+		gain = -10.0 * loss
+		drm_mult += 2.0 * loss
+	elif quality <= 8:
+		var fraction := (quality - 5.0) / 3.0
+		gain *= fraction
+		drm_mult += 2.0 * (1.0 - fraction)
+	return floorf(gain * 10.0 + 0.5) / 10.0 - 3.0 * float(game.drm_value) * drm_mult
+
+
+static func publish(game: Dictionary, rng: RandomNumberGenerator, max_scale: float, reputation: float = 0.0) -> Dictionary:
 	var reports: Array = game.get_or_add("reviews", [])
 	var available := MEDIA.keys()
 	for report: Dictionary in reports:
@@ -192,5 +271,15 @@ static func publish(game: Dictionary, rng: RandomNumberGenerator, max_scale: flo
 	var rating := individual(game.verdict, rng, game.get("bribe_boosts", {}).get(id, 0.0))
 	var gain := pow(rating * 5.0, 2.0) * (0.55 + float(game.scale) / max_scale * 0.45)
 	var report := {"reviewer": id, "rating": rating, "popularity": gain * (1.0 + float(MEDIA[id].popularity))}
+	var delta := (float(game.real_rating) + rating) * 0.5 - 3.0
+	var change := 0.0
+	if delta != 0:
+		var normalized := delta / (7.0 if delta > 0 else 3.0)
+		change = (normalized + rng.randf_range(-0.16, 0.16)) * 1500.0
+		if game.get("contractor"):
+			change *= 0.1
+	report.reputation_delta = floorf(change + 0.5) * float(game.review_multiplier)
+	report.opinion_delta = _opinion(game, rating, reputation)
+	report.remarks = _remarks(game)
 	reports.append(report)
 	return report
