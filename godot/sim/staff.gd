@@ -42,7 +42,7 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 	var player := recruitment.player_config(rng)
 	player.age = scenario.get("player_age", player.age)
 	player.learning_speed = scenario.get("learning_multiplier", 3.0)
-	if scenario.has("skill_level"):
+	if scenario.get("skill_level", 0) > 0:
 		for skill: String in player.skills:
 			player.skills[skill] = scenario.skill_level
 	employ(player)

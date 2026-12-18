@@ -97,7 +97,8 @@ func _raise(person: Employee) -> void:
 	record.points = _rng.randi_range(90, 200)
 	record.skills = _total(person)
 	person.denied_raises = 0
-	person.salary = person.new_salary()
+	person.unfinalized_salary = person.calculate_salary()
+	person.salary = person.finalize_salary(person.unfinalized_salary)
 	person.add_drive(25.0)
 
 func offer_raise(id: int) -> bool:
