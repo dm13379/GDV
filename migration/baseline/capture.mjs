@@ -17,6 +17,21 @@ if (main.split(anchor).length !== 2) throw Error("找不到唯一的第三月检
 const extension = read(join(import.meta.dirname, "extend.lua"))
 const platformProbe = read(join(import.meta.dirname, "platform.lua"))
 const inputProbe = read(join(import.meta.dirname, "platform-input.lua"))
+const bribeProbe = read(join(import.meta.dirname, "bribes.lua"))
+const conf = read(join(probes, "conf.lua")).replace("record(\"config\",", `
+local historicalRecord = record
+function record(...)
+    historicalRecord(...)
+    local file = assert(io.open(os.getenv("GDS_TRACE") .. ".precise", "a"))
+    for i = 1, select("#", ...) do
+        local value = select(i, ...)
+        if i > 1 then assert(file:write("|")) end
+        assert(file:write(type(value) == "number" and string.format("%.17g", value) or tostring(value)))
+    end
+    assert(file:write("\\n"))
+    assert(file:close())
+end
+record("config",`)
 function screenProbe() {
   const capture = `
 local function capture(name, redraw)
@@ -63,23 +78,26 @@ function run(phase) {
   for (let i = 0; i < Math.max(expected.length, observed.length); i++) {
     if (expected[i] !== observed[i]) throw Error(`${phase} 第 ${i+1} 行差异 ${expected[i]} → ${observed[i]}`)
   }
-  return lines.map(line => line.split("|").map(parse))
+  return read(log + ".precise").trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
 }
 
 try {
   cpSync(join(source, "project"), project, { recursive: true })
   for (const name of ["main.lua", "conf.lua"]) renameSync(join(project, name), join(project, "original_" + name))
   writeFileSync(join(project, "main.lua"), main
-    .replace("mode:begin()", () => 'do\n' + inputProbe + '\nend\n    mode:begin()')
+    .replace("mode:begin()", () => 'do\n' + inputProbe + '\nend\ndo\n' + bribeProbe + '\nend\n    mode:begin()')
     .replace('record("world",', () => 'do\n' + platformProbe + '\nend\n    record("world",')
     .replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
-  cpSync(join(probes, "conf.lua"), join(project, "conf.lua"))
+  writeFileSync(join(project, "conf.lua"), conf)
   for (const name of ["save", "reload"]) cpSync(join(probes, name + ".lua"), join(project, name + "_probe.lua"))
   const traces = { trace: run("project"), restart: run("restart") }
   const rowsFrom = suffix => read(platformLog + suffix).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
   traces.platform = rowsFrom("")
   traces["platform-input"] = rowsFrom(".input").map(([time, rating, theme, genre, ...ids]) => [time, rating, theme, genre, ids])
   traces["platform-daily"] = rowsFrom(".daily")
+  traces.bribes = rowsFrom(".bribes").map(([day, company_id, reviewer_id, index, draw, project, player_known, already_revealed, before, after, revealed]) =>
+    ({ day, company_id, reviewer_id, reviewer_index: index === "" ? null : index, roll: draw === "" ? null : draw,
+      project, player_known, already_revealed, before, after, revealed }))
   mkdirSync(output, { recursive: true })
   for (const [name, rows] of Object.entries(traces)) {
     writeFileSync(join(output, name + ".json"), "[\n  " + rows.map(row => JSON.stringify(row)).join(",\n  ") + "\n]\n")
