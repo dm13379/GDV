@@ -28,3 +28,9 @@ game/studio/studio.lua 的 increaseReputation 3477 和 decreaseReputation 3486 �
 studio:save() 第 4194 行保存 reputation，studio:load(data) 第 4341 行通过 setReputation 恢复。初始化和部分场景也会直接设置声望。应将文化及粉丝分组另存到公司数据，并在加载时区分已有声望和新增长。不能把读档当作收获粉丝。
 
 建议优先在玩家游戏的人气和评测转化中做匹配，按净额一次入账。保留合同、公关等非产品收益。若按老粉丝偏好扣减声望，单列文化流失和原版流失，限制扣减不超过实际可归因余额，避免损及从未归类的旧档声望。若变更口径，需相应检查上表中的招聘、销量和目标判断。
+
+## 受众来源可用字段
+
+gameProject:addReviewRatingReputation(reviewRating, multiplier) 可读 self.realRating 和 review.maxRating。项目也提供 getRealRating() 第 6516 行、getAudience() 第 3175 行、getPrice() 第 3194 行。宣传带来人气时项目可能仍在开发，不能预设已有评分。
+
+game/gui/inapps_display_frame.lua 第 36 行用 project:getLogicPiece("microtransactions_logic_piece") 获取内购逻辑。game/game/tasktypes_microtransactions.lua 中 onFinish 调用 addPendingLogicPiece，verifyLogicPiece 才会创建和添加逻辑。未查到该对象不能直接推导为买断，项目还可能尚未完成或采用订阅。原版提供的是渠道、评分和项目特征，未找到四轴偏好比例。实验应明确标注受众分布假设并比较不同分布。
