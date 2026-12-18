@@ -23,6 +23,8 @@ var _speeds: Array[TextureButton] = []
 
 var _buttons: Dictionary[String, TextureButton] = {}
 var _requests: Label
+var _goal := VBoxContainer.new()
+var _progress := Label.new()
 var _stage := -1
 var _office: Office
 var _floor_label: Label
@@ -88,12 +90,34 @@ func bind(session: Session, office: Office) -> void:
 	_requests.modulate = Color("ffce59")
 	_requests.add_theme_constant_override("outline_size", 6)
 	_requests.add_theme_color_override("font_outline_color", Color("311e0b"))
+	_goal.position = Vector2(5, 40)
+	_goal.size.x = 230
+	_goal.add_theme_constant_override("separation", 0)
+	add_child(_goal)
+	var heading := Button.new()
+	heading.text = tr("Yearly goal")
+	heading.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	heading.pressed.connect(func() -> void: _progress.visible = not _progress.visible)
+	var header_style := StyleBoxFlat.new()
+	header_style.bg_color = Color("566887")
+	heading.add_theme_stylebox_override("normal", header_style)
+	_goal.add_child(heading)
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("414f66c8")
+	background.set_content_margin_all(5)
+	_progress.add_theme_stylebox_override("normal", background)
+	_progress.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_goal.add_child(_progress)
 	_process(0.0)
 
 
 func _process(_delta: float) -> void:
 	if _session == null:
 		return
+	var goals := _session.annual_goals
+	_goal.visible = goals.active and goals.tracking
+	if _goal.visible:
+		_progress.text = goals.text()
 	var config := _session.campaign.config
 	if _stage != config.hud:
 		_stage = config.hud
