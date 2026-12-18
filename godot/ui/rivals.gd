@@ -13,10 +13,13 @@ var _summary := Label.new()
 var _status := Label.new()
 var _tabs := TabBar.new()
 var _content := VBoxContainer.new()
+var _dialogue := preload("res://sim/campaign/dialogue.gd").new()
+var _context: Dictionary
 
 
 func bind(session: Session) -> void:
 	_session = session
+	_dialogue.effect.connect(_effect)
 	add_child(_selector)
 	add_child(_summary)
 	add_child(_tabs)
@@ -82,6 +85,19 @@ func _display(tab: int) -> void:
 
 
 func _employees() -> void:
+	var offer: Dictionary = _company.get("negotiation", {})
+	if not offer.is_empty():
+		_text(_content, tr("%s is leaving the company. Current salary $%d") % [offer.full_name, offer.salary])
+		var actions := HBoxContainer.new()
+		_content.add_child(actions)
+		match offer.stage:
+			"leaving":
+				_button(actions, tr("Ask about the offer"), _negotiate.bind("ask"))
+			"offer":
+				_button(actions, tr("Match salary $%d") % offer.matched_salary, _negotiate.bind("match"))
+			"declined":
+				_button(actions, tr("Offer a bonus of $%d") % offer.extra, _negotiate.bind("bonus"))
+		_button(actions, tr("Let them leave"), _negotiate.bind("leave"))
 	for employee: Dictionary in _company.staff:
 		var row := HBoxContainer.new()
 		_content.add_child(row)
@@ -96,6 +112,15 @@ func _employees() -> void:
 			var send := _button(row, tr("Attempt steal employee"), _offer.bind(employee.id))
 			send.disabled = employee.has("reply_day") or employee.has("switch_day") or (
 				employee.get("player_cooldown", 0.0) > _session.clock.time)
+
+
+func _negotiate(choice: String) -> void:
+	var result: String = _session.negotiate(_id, choice)
+	_display(_tabs.current_tab)
+	match result:
+		"stayed": _status.text = tr("Employee retained")
+		"left": _status.text = tr("Employee departed")
+	changed.emit()
 
 
 func _offer(employee_id: String) -> void:
@@ -169,33 +194,37 @@ func _buy() -> void:
 
 
 func _phone() -> void:
-	_clear()
-	match _session.market.rivals.call_ceo(_id):
-		"call_ceo_initial":
-			_text(_content, tr("Hello?"))
-			_button(_content, tr("Hello, this is the CEO of '%s' calling.") % _session.studio_name, _conversation)
-		"call_ceo_main": _conversation()
-		"annoyed":
-			_text(_content, tr("Stop wasting my time."))
-			_button(_content, tr("[HANG UP]"), _display.bind(_tabs.current_tab))
+	var question: String = _session.market.rivals.call_ceo(_id)
+	if question == "annoyed":
+		_status.text = tr("Stop wasting my time.")
+		return
+	_context = _session.market.rivals.call_context(_id)
+	_context.studio_name = _session.studio_name
+	_conversation(_dialogue.begin(question, _context))
 
 
-func _conversation() -> void:
+func _conversation(page: Dictionary) -> void:
+	if page.is_empty():
+		_display(_tabs.current_tab)
+		return
 	_clear()
-	var relationship: float = _company.relationship
-	var greeting := tr("Was there something you wanted?")
-	if relationship >= 50:
-		greeting = tr("Hey, good of you to call! How can I help you?")
-	elif relationship > 0:
-		greeting = tr("Hey, what's up man?")
-	elif relationship <= -50:
-		greeting = tr("Make it quick.")
-	elif relationship < 0:
-		greeting = tr("You need something?")
-	_text(_content, greeting)
+	_text(_content, page.title)
+	_text(_content, page.text)
+	for index: int in page.options.size():
+		var response := _button(_content, page.options[index], _respond.bind(index))
+		response.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if _company.rival_court == Slander.Court.IMMINENT:
 		_button(_content, tr("Reconsider legal action"), _reconsider)
-	_button(_content, tr("That's all. [HANG UP]"), _display.bind(_tabs.current_tab))
+
+
+func _respond(index: int) -> void:
+	_conversation(_dialogue.choose(index, _context))
+
+
+func _effect(action: String, details: Dictionary) -> void:
+	_session.market.rivals.call_effect(_id, action, details)
+	if action == "asked_about_bribe" and details.known:
+		_session.market.ads.press.known_chances[details.id] = true
 
 
 func _reconsider() -> void:
