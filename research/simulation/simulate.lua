@@ -56,17 +56,23 @@ for n = 0, 624 do
     routes[#routes+1] = {culture = c, kind = kind, key = table.concat(c, "/")}
 end
 
-local out = csv("routes", "variant,route,kind,accept,hard_block,fan_conversion")
-local composition = csv("composition", "route,kind,group,employees_per_candidate,fans_per_prospect")
+local out = csv("routes", "variant,route,kind,accept,hard_block,fan_multiplier")
+local composition = csv("composition", "route,kind,group,employees_per_candidate,fans_per_original_gain")
 local summary = csv("summary", "variant,kind,min_accept,mean_accept,max_accept,best_route,min_fans,mean_fans,max_fans")
-local function experiment(name, pool, method, threshold, exponent)
+local function experiment(name, pool, method, threshold, exponent, source)
     local stats = {neutral={}, mixed={}, extreme={}}
     for _, route in ipairs(routes) do
         local c = route.culture
-        local a, b, groups = candidates(c, pool, method, threshold)
-        local f, shares = model.audience(c, exponent)
+        local a, b, groups
+        if source or exponent then
+            a,b = route.accept,route.blocked
+        else
+            a, b, groups = candidates(c, pool, method, threshold)
+        end
+        local f, shares = model.audience(c, exponent, source)
         out(name, route.key, route.kind, a, b, f)
         if name == "base" then
+            route.accept, route.blocked = a, b
             for i = 1, 8 do composition(route.key, route.kind, tostring(i), groups[i], shares[i]) end
         end
         local s = stats[route.kind]
@@ -91,11 +97,14 @@ experiment("threshold_40",baseline,nil,0.4)
 experiment("threshold_60",baseline,nil,0.6)
 experiment("fan_concave",baseline,nil,nil,0.5)
 experiment("fan_convex",baseline,nil,nil,2)
+experiment("popularity",baseline,nil,nil,nil,"popularity")
+experiment("review",baseline,nil,nil,nil,"review")
 out()
 composition()
 summary()
 
 local switch = csv("switch", "from,to,staff_hard,staff_soft_only,fans_hard,fans_soft_decline")
+local retention = csv("retention", "from,to,week,staff_loss_grace4,staff_loss_grace8,staff_loss_grace12,fan_loss_rate02,fan_loss_rate05,fan_loss_rate10")
 local scenarios = {{1,1,1,1},{-1,-1,-1,-1},{0,0,0,0},{1,0,-0.5,0.5},{0.5,0.5,0.5,0.5}}
 for _, a in ipairs(scenarios) do
     local staff = {}
@@ -112,9 +121,20 @@ for _, a in ipairs(scenarios) do
             else weaker = weaker + math.max(0,old[k]-new[k]) end
         end
         switch(table.concat(a,"/"),table.concat(b,"/"),hard,1-stay-hard,lost/total,weaker/total)
+        for week = 4,12,4 do
+            local losses = {}
+            for grace = 4,12,4 do
+                losses[#losses+1] = week >= grace and hard or 0
+            end
+            for _, rate in ipairs({0.02,0.05,0.10}) do
+                losses[#losses+1] = (1-(1-rate)^week) * lost/total
+            end
+            retention(table.concat(a,"/"),table.concat(b,"/"),tostring(week),unpack(losses))
+        end
     end
 end
 switch()
+retention()
 
 -- Compare the same intended choices against their rounded counterparts.
 local quant = csv("resolution","levels,accept,decision_flips,fan_mix_tv,mean_axis_error")
@@ -141,7 +161,7 @@ for _, levels in ipairs({3,5,0}) do
         end
         local _, actual = model.audience(c)
         local _, ideal = model.audience(raw)
-        for i = 1,8 do tv = tv + math.abs(actual[i]-ideal[i]) end
+        for i = 1,8 do tv = tv + math.abs(actual[i]-ideal[i])/2 end
     end
     quant(levels == 0 and "continuous" or tostring(levels),accepted/samples/count,flips/samples/count,tv/samples,err/samples/4)
 end

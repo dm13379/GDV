@@ -51,14 +51,17 @@ function M.accept(c, p, method, threshold)
     return not conflict and score >= (threshold or 0.5), conflict, score
 end
 
--- Group indices are left, right for each axis. Entries sum to the conversion rate.
-function M.audience(c, exponent)
+-- Normalize each group against neutral. Only the focus axis has a channel skew.
+local focus = {popularity = -0.5, review = 0.5}
+function M.audience(c, exponent, source)
     local total, shares, conflict = 0, {}, {}
+    local skew = source and assert(focus[source]) or 0
     for i = 1, 4 do
         for sign = -1, 1, 2 do
-            local affinity = (1 + sign * c[i]) / 2
+            local affinity = 1 + sign * c[i]
             local k = #shares + 1
-            shares[k] = affinity ^ (exponent or 1) / 8
+            local prior = i == 2 and (1 + sign * skew) / 8 or 1 / 8
+            shares[k] = prior * affinity ^ (exponent or 1)
             conflict[k] = affinity == 0
             total = total + shares[k]
         end
