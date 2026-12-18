@@ -97,7 +97,11 @@ func advance(points: float, employees: Array, rng: RandomNumberGenerator) -> boo
 	if active.is_empty() or employees.is_empty() or points <= 0.0:
 		return false
 	active.work += points * active.integrity
-	if active.work < active.required:
+	return finish(employees, rng)
+
+
+func finish(employees: Array, rng: RandomNumberGenerator) -> bool:
+	if active.is_empty() or employees.is_empty() or active.work < active.required:
 		return false
 	var title: String = active.title
 	var mode: String = active.mode
