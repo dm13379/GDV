@@ -46,7 +46,8 @@ func configure(id: String, title: String, parts: Array, year: int, months: int, 
 		"happiness":1.0, "life":96.0, "impression":1.0, "interest":0.0, "ad_weeks":0,
 		"boost":0.0, "decay":0.0, "net":0.0, "stop_day":-1, "multiplier":1.0,
 		"outage":0.0, "shortage":0, "memory_cost":0, "crack":false, "cracks":0,
-		"buyout":false, "buyouts":0, "cooldown":{}, "developers":0, "projects":[], "games":[]
+		"buyout":false, "buyouts":0, "cooldown":{}, "developers":0, "projects":[], "games":[],
+		"search_day":-1, "review_day":-1, "penalty_day":-1, "buffered":[]
 	}
 	return true
 
@@ -63,8 +64,40 @@ func release(launch_games: int = 0) -> bool:
 	if launch_games + state.games.size() < state.attractiveness / 12.0:
 		penalty += 0.7
 	state.impression = maxf(0.1, 1.0 - penalty)
+	state.launch_price = state.price
+	state.last_price = state.price
 	state.released = true
 	return true
+
+func search_developers(day: int) -> bool:
+	if state.search_day >= 0 or state.released or state.discontinued:
+		return false
+	state.search_day = day + 5
+	return true
+
+func change_price(price: int, day: int) -> bool:
+	if price < 0 or price > 1000 or state.discontinued:
+		return false
+	state.price = price
+	if state.released and state.review_day < 0:
+		state.review_day = day + 5
+	return true
+
+func _evaluate() -> void:
+	var old: int = state.last_price
+	var launch: int = state.launch_price
+	var price: int = state.price
+	var change := 0.0
+	if old < launch and old < price:
+		change -= (mini(price, launch) - old) / 3000.0
+	if price > old and price > launch:
+		change -= (price - old) / 1000.0
+	elif price < old:
+		change += (old - price) / 3000.0
+	state.impression = maxf(0.1, state.impression + change)
+	state.last_price = price
+	state.review_day = -1
+	incident.emit("platform_cost_evaluation")
 
 func advertise(weeks: int, funds: float) -> int:
 	var cost := weeks * 500000
@@ -90,11 +123,27 @@ func announce_shutdown(day: int) -> void:
 func discontinue(day: int) -> int:
 	state.discontinued = true
 	state.projects.clear()
-	return 80 if state.stop_day < 0 else maxi(0, state.stop_day + 80 - day)
+	var remaining := 80 if state.stop_day < 0 else maxi(0, state.stop_day + 80 - day)
+	state.penalty_day = day + 5
+	state.penalty = 0.4 * remaining / 80.0
+	if state.life >= 48:
+		state.penalty = maxf(0.1, state.penalty * 2.0)
+	return remaining
 
 func advance_day(day: int, users: int, reputation: float, rng: RandomNumberGenerator, max_scale: float = 0.0) -> float:
 	if state.discontinued:
+		if state.penalty_day == day:
+			state.penalty_day = -1
+			reputation_change.emit(-minf(reputation * 0.95, state.penalty * state.sales))
 		return 0.0
+	if day == state.review_day:
+		_evaluate()
+	if day == state.search_day:
+		var count := _base_developers()
+		state.developers += count
+		for i: int in count:
+			_start_project(1, rng)
+		incident.emit("platform_dev_search")
 	var delta := 0.0
 	if state.stage < 3:
 		state.progress += 1
@@ -114,11 +163,12 @@ func advance_day(day: int, users: int, reputation: float, rng: RandomNumberGener
 				"specialist_3":
 					state.cost *= 0.85
 	if day % 5 == 0:
+		_progress_games(reputation, rng, max_scale)
 		_promote(reputation, rng)
 		_events(day, rng)
 		if state.released:
 			delta += _sell(users, reputation, rng)
-			delta += _games(maxf(max_scale, state.scale), reputation, rng)
+			delta += _games()
 	if day % 20 == 0 and state.released:
 		delta += _month(rng)
 	state.net += delta
@@ -143,6 +193,10 @@ func _promote(reputation: float, rng: RandomNumberGenerator) -> void:
 		state.boost = maxf(0.0, state.boost - state.decay)
 		state.decay += 2.0
 
+func _base_developers() -> int:
+	var price_loss := pow(maxf(0.0, state.price - state.attractiveness * 2.0) / 8.0, 1.6)
+	return maxi(0, ceili(state.attractiveness / 10.0 + maxf(0.0, 0.7 - state.difficulty) / 8.0) - floori(price_loss / 20.0))
+
 func _month(rng: RandomNumberGenerator) -> float:
 	state.life -= pow(1.0 + minf(1.0, state.impression - 1.0 + state.boost / 400.0) * 2.0, 2.0)
 	var balance := 0.0
@@ -152,8 +206,7 @@ func _month(rng: RandomNumberGenerator) -> float:
 			state.prepaid[kind] = 0
 	var price_loss := pow(maxf(0.0, state.price - state.attractiveness * 2.0) / 8.0, 1.6)
 	var appeal := maxf(0.0, 50.0 - state.difficulty * 50.0 + state.attractiveness * 1.5 - pow(state.license, log(200.0) / log(80000.0)) - price_loss)
-	var base := maxi(0, ceili(state.attractiveness / 10.0 + maxf(0.0, 0.7 - state.difficulty) / 8.0) - floori(price_loss / 20.0))
-	var limit := base + 5 + ceili(appeal / 15.0)
+	var limit := _base_developers() + 5 + ceili(appeal / 15.0)
 	if state.buyout:
 		limit = floori(limit * 0.5)
 	if state.stop_day >= 0:
@@ -221,14 +274,22 @@ func _rating(rng: RandomNumberGenerator) -> int:
 	var index := weights.bsearch(roll)
 	return rng.randi_range(RANGES[index][3], RANGES[index][4])
 
-func _games(max_scale: float, reputation: float, rng: RandomNumberGenerator) -> float:
+func _progress_games(reputation: float, rng: RandomNumberGenerator, max_scale: float) -> void:
+	max_scale = maxf(state.scale, max_scale)
+	if state.released:
+		for number: int in state.buffered:
+			_start_project(number, rng)
+		state.buffered.clear()
 	for project: Dictionary in state.projects.duplicate():
 		project.days -= 5
 		if project.days > 0:
 			continue
 		state.projects.erase(project)
 		if project.number + 1 < (2 if state.buyout else 4):
-			_start_project(project.number + 1, rng)
+			if state.released:
+				_start_project(project.number + 1, rng)
+			else:
+				state.buffered.append(project.number + 1)
 		var rating := _rating(rng)
 		var price := 4.99
 		for i: int in range(2, 13):
@@ -238,6 +299,8 @@ func _games(max_scale: float, reputation: float, rng: RandomNumberGenerator) -> 
 		state.games.append({"rating":rating,"price":price,"left":weeks,"weeks":weeks,"sales":0})
 		state.attractiveness += rating
 		_interest(rating * rating / 20.25 * 1000.0, reputation)
+
+func _games() -> float:
 	var gross := 0.0
 	var demand: float = (state.sales + state.interest) * state.happiness * state.multiplier * 0.35
 	if state.crack:
