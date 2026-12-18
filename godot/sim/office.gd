@@ -13,6 +13,7 @@ const CHAIR_OFFSET := {1: Vector2i.DOWN, 2: Vector2i.ZERO, 4: Vector2i.ZERO, 8: 
 const TUTORIAL_ROTATION := {"UP": 1, "RIGHT": 2, "DOWN": 4, "LEFT": 8}
 
 var map_data: Dictionary
+var weather := preload("res://sim/office/weather.gd").new()
 var _map_id: String
 
 
@@ -162,7 +163,7 @@ func snapshot() -> Dictionary:
 		for level: Dictionary in building.levels:
 			levels.append({"tiles": level.tiles.duplicate(true), "objects": level.objects.duplicate(true)})
 		owned[index] = {"levels": levels, "expandable": building.expandable.duplicate()}
-	var state := {"map_id": _map_id, "owned": owned, "day": current_day}
+	var state := {"map_id": _map_id, "owned": owned, "day": current_day, "weather": weather.snapshot()}
 	if _map_id.is_empty():
 		state.map_data = map_data.duplicate(true)
 	return state
@@ -170,6 +171,7 @@ func snapshot() -> Dictionary:
 
 func restore(data: Dictionary) -> void:
 	current_day = data.day
+	weather.restore(data.weather)
 	load_map(data.map_data.duplicate(true) if data.map_id == "" else MAPS[data.map_id].DATA)
 	_map_id = data.map_id
 	for index: int in data.owned:
