@@ -58,18 +58,22 @@ func player_config(rng: RandomNumberGenerator) -> Dictionary:
 
 
 func generate(rng: RandomNumberGenerator, role: String = "", passed_years: int = 0,
-		year: int = 1988, month: int = 1) -> Dictionary:
-	var expert := rng.randi_range(1, 100) <= 8
-	var roll := rng.randi_range(1, 250)
+		year: int = 1988, month: int = 1, expert_chance: int = 8, forced_level: int = 0) -> Dictionary:
+	var level := forced_level
 	var age: int
-	for group: Array in AGE_RANGES:
-		roll -= int(group[0])
-		if roll <= 0:
-			age = rng.randi_range(group[1], group[2])
-			break
-	var low := (4 if expert else 1) + floori((age - 18) * 0.1)
-	var high := (8 if expert else 1) + floori(passed_years * 0.25) + roundi((age - 18) * 0.2)
-	var level := mini(10, rng.randi_range(low, high))
+	if forced_level > 0:
+		age = rng.randi_range(18, 50)
+	else:
+		var expert := rng.randi_range(1, 100) <= expert_chance
+		var roll := rng.randi_range(1, 250)
+		for group: Array in AGE_RANGES:
+			roll -= int(group[0])
+			if roll <= 0:
+				age = rng.randi_range(group[1], group[2])
+				break
+		var low := (4 if expert else 1) + floori((age - 18) * 0.1)
+		var high := (8 if expert else 1) + floori(passed_years * 0.25) + roundi((age - 18) * 0.2)
+		level = mini(10, rng.randi_range(low, high))
 	var female := rng.randi_range(1, 100) <= 20
 	if role.is_empty() and female:
 		for i: int in ROLES.size():
