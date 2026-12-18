@@ -5,11 +5,12 @@ signal closed
 const Session = preload("res://sim/session.gd")
 const Employee = preload("res://sim/staff/employee.gd")
 const Icons = preload("res://assets/staff/icons.gd")
+const JobListings = preload("res://ui/job_listings.gd")
 const ACTIVITY_ART := {
 	"kartracing": "kart_racing", "rockclimbing": "rock_climbing",
 	"gunrange": "shooting_range", "medieval_fighting": "medieval_fight"
 }
-enum Page { EMPLOYEES, HIRING, TEAMS, ACTIVITIES }
+enum Page { EMPLOYEES, HIRING, TEAMS, ACTIVITIES, LISTINGS }
 
 var session: Session
 var page := Page.EMPLOYEES
@@ -44,6 +45,7 @@ func bind(game: Session) -> void:
 	tabs.add_tab(tr("Hire employees"), Icons.icon("hud_hire_employees"))
 	tabs.add_tab(tr("Teams"), Icons.icon("hud_employee_management"))
 	tabs.add_tab(tr("Activities"), Icons.icon("activity_bowling"))
+	tabs.add_tab(tr("Job listings"))
 	tabs.tab_changed.connect(_change_page)
 	_button(header, tr("Close"), closed.emit)
 	var body := HBoxContainer.new()
@@ -53,11 +55,13 @@ func bind(game: Session) -> void:
 	roster.custom_minimum_size.x = 365
 	roster.fixed_icon_size = Vector2i(32, 32)
 	roster.item_selected.connect(_show_item)
+	roster.item_clicked.connect(_employee_menu)
 	body.add_child(scroll)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(details)
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	details.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	frame.add_child(message)
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.modulate = Color("ffc06e")
@@ -84,14 +88,44 @@ func _label(title: String, heading := false) -> void:
 
 func _change_page(index: int) -> void:
 	page = index as Page
+	if page == Page.HIRING:
+		session.dispatch("employeeCirculation.EVENTS.OPENED_MENU")
 	message.text = ""
 	_refresh()
 
 
+func _employee_menu(index: int, _at: Vector2, _button_index: int) -> void:
+	if page != Page.EMPLOYEES:
+		return
+	var person: Employee = session.staff.employees[roster.get_item_metadata(index)]
+	var menu := PopupMenu.new()
+	add_child(menu)
+	menu.add_item(tr("More info"), 0)
+	if not person.player:
+		menu.add_item(tr("Talk"), 1)
+	menu.id_pressed.connect(func(choice: int) -> void:
+		if choice == 0:
+			_show_item(index)
+			session.dispatch("developer.EVENTS.INFO_MENU_OPENED")
+		else:
+			_talk(person))
+	menu.popup_hide.connect(menu.queue_free)
+	menu.popup(Rect2i(Vector2i(get_viewport().get_mouse_position()), Vector2i.ZERO))
+	session.dispatch("developer.EVENTS.COMBOBOX_FILLED")
+
+
 func _refresh(selected: Variant = null) -> void:
 	roster.clear()
+	roster.visible = page != Page.LISTINGS
 	var staff := session.staff
 	match page:
+		Page.LISTINGS:
+			_clear_details()
+			var listings := JobListings.new()
+			listings.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			details.add_child(listings)
+			listings.bind(session)
+			return
 		Page.EMPLOYEES, Page.HIRING:
 			var pool: Dictionary = staff.employees if page == Page.EMPLOYEES else staff.candidates
 			for person: Employee in pool.values():
@@ -99,6 +133,10 @@ func _refresh(selected: Variant = null) -> void:
 				var text := person.full_name + "   ·   $" + str(person.salary)
 				if page == Page.HIRING and person.id in staff.offers:
 					text += "   ✓"
+				if page == Page.EMPLOYEES and person.id in staff.dialogue.pending:
+					text = "!   " + text
+					if selected == null:
+						selected = person.id
 				_add(text, key if key in Icons.REGIONS else "employee", person.id)
 		Page.TEAMS:
 			for id: int in staff.teams:
@@ -179,13 +217,15 @@ func _person(person: Employee) -> void:
 		var desk := OptionButton.new()
 		row.add_child(desk)
 		desk.add_item(tr("No workplace"))
-		for i in session.office.workstations().size():
+		for i in session.office.desk_positions().size():
 			desk.add_item(tr("Workplace %d") % (i + 1))
 		desk.select(person.desk + 1)
 		desk.item_selected.connect(func(i: int) -> void:
 			_apply(staff.assign_desk.bind(id, i - 1), id))
 		if not person.player:
-			_button(row, tr("Fire"), _confirm_fire.bind(person))
+			_button(row, tr("Talk"), _talk.bind(person))
+			if id in staff.dialogue.pending:
+				_button(details, tr("Respond to request"), _talk.bind(person))
 		if id in staff.training:
 			var training: Dictionary = staff.training[id]
 			_label(tr("Practice %s  ·  %d remaining") % [training.skill, training.remaining])
@@ -216,6 +256,71 @@ func _person(person: Employee) -> void:
 			_label("%s   %d" % [tr(topic.capitalize()), person.knowledge[topic]])
 
 
+func _talk(person: Employee) -> void:
+	_clear_details()
+	var dialogue := session.staff.dialogue
+	var id := person.id
+	_label(person.full_name, true)
+	match dialogue.pending.get(id, ""):
+		"raise":
+			_label(tr("I'd like to ask for a raise in pay to $%d up from my $%d.") % [person.new_salary(), person.salary])
+			_response_options(id)
+		"vacation":
+			_label(tr("I'd like to have a 2 week vacation, and I'll go on vacation in 2 weeks."))
+			_response_options(id)
+		"leave":
+			_label(tr("Hey boss, I'm leaving the studio."))
+			var reason: String = dialogue.reasons[id]
+			match reason:
+				"frustration":
+					_label(tr("No, this has gone on for too long. I wouldn't be saying this if I hadn't made up my mind already."))
+				"unpaid":
+					_label(tr("I haven't been paid."))
+				"drive":
+					_label(tr("I'm just tired of working on games and I want to try some new things, you know?"))
+			if reason != "frustration":
+				_button(details, tr("Are you sure you want to leave? [CONVINCE TO STAY]"), _apply.bind(dialogue.respond.bind(id, false), id))
+			_button(details, tr("It's a shame you're leaving."), _apply.bind(dialogue.respond.bind(id, true), null))
+		_:
+			_label(tr("What's up, boss?"))
+			var info: Dictionary = dialogue.inquire(id)
+			_button(details, tr("Is there anything I can do to improve your working conditions?"), _inquire.bind(person, info))
+			if person.new_salary() > person.salary:
+				_button(details, tr("I'm raising your salary to $%d up from $%d.") % [person.new_salary(), person.salary], _apply.bind(dialogue.offer_raise.bind(id), id))
+			if info.vacation:
+				_button(details, tr("In 2 weeks, sure. [APPROVE VACATION]"), _apply.bind(dialogue.offer_vacation.bind(id), id))
+			_button(details, tr("[FIRE EMPLOYEE]"), _confirm_fire.bind(person))
+	_button(details, tr("That's all."), _refresh.bind(id))
+
+
+func _response_options(id: int) -> void:
+	var dialogue := session.staff.dialogue
+	_button(details, tr("Approve"), _apply.bind(dialogue.respond.bind(id, true), id))
+	_button(details, tr("Always approve"), _apply.bind(dialogue.respond.bind(id, true, true), id))
+	_button(details, tr("Decline"), _apply.bind(dialogue.respond.bind(id, false), id))
+
+
+func _inquire(person: Employee, info: Dictionary) -> void:
+	_clear_details()
+	_label(person.full_name, true)
+	_label(tr("Frustration: %.1f") % info.frustration)
+	var staff := session.staff
+	if info.suggestions.is_empty():
+		_label(tr("Can't think of anything, everything is fine as far as I'm concerned."))
+	if "room" in info.suggestions:
+		_label(tr("There are too many people in the room where I work, I can't concentrate properly and it affects my work efficiency."))
+	if "inter_office" in info.suggestions:
+		_label(tr("The team I'm part of has its members scattered across multiple buildings, this makes communication an issue. If we were all in one office, then we'd be more efficient at our jobs."))
+	if "activity" in info.suggestions:
+		_label(tr("This is a bit irrelevant to your question, but I think if we could go somewhere as a team it would be refreshing and could help with motivation."))
+		_button(details, tr("Activities"), func() -> void: tabs.current_tab = Page.ACTIVITIES)
+	if "manager" in info.suggestions:
+		_label(tr("I'm fairly sure that if someone managed our team, we would work faster."))
+		if person.role == "manager":
+			_button(details, tr("Alright, you'll be managing the team, then."), _apply.bind(staff.management.assign.bind(staff, person.team, person.id), person.id))
+	_button(details, tr("Alright, thanks for your input."), _talk.bind(person))
+
+
 func _confirm_fire(person: Employee) -> void:
 	var dialog := ConfirmationDialog.new()
 	dialog.dialog_text = tr("Fire %s?") % person.full_name
@@ -242,6 +347,19 @@ func _team(id: Variant) -> void:
 	_button(details, tr("Rename"), func() -> void:
 		_apply(staff.rename_team.bind(id, field.text), id))
 	_button(details, tr("Dismantle team"), _apply.bind(staff.disband.bind(id), null))
+	_label(tr("Manager"), true)
+	var management := staff.management
+	var managers := OptionButton.new()
+	details.add_child(managers)
+	managers.add_item(tr("Unassigned"), 0)
+	for manager: Employee in staff.employees.values():
+		if manager.role == "manager":
+			var load_count: int = management.load_count(staff, manager.id)
+			var capacity: int = management.capacity(staff, manager.id)
+			managers.add_item("%s   ·   %d/%d" % [manager.full_name, load_count, capacity], manager.id)
+	managers.select(managers.get_item_index(management.assignments.get(id, 0)))
+	managers.item_selected.connect(func(i: int) -> void:
+		_apply(management.assign.bind(staff, id, managers.get_item_id(i)), id))
 	_label(tr("Team members"), true)
 	for person: Employee in staff.employees.values():
 		if person.team == id:
