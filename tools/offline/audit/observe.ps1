@@ -65,7 +65,7 @@ function Invoke-Observation($name) {
     $info.EnvironmentVariables['LOCALAPPDATA'] = $work
     $info.WorkingDirectory = $work
     if ($Tool) {
-        $info.FileName = (Get-Command node.exe).Source
+        $info.FileName = "$root/node.exe"
         $info.WorkingDirectory = $root
         $info.Arguments = (@($Tool) + $ToolArguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
     } else {
