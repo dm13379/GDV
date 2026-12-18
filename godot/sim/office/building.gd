@@ -135,6 +135,7 @@ static func _set_wall(tiles: Dictionary, pos: Vector2i, side: int, id: int) -> v
 func reindex(level: Dictionary) -> void:
 	var blocked: Dictionary[Vector2i, bool] = {}
 	var occupied: Dictionary[Vector2i, Dictionary] = {}
+	var heights: Dictionary[Vector2i, Array] = {}
 	for obj: Dictionary in level.objects:
 		var pos := Vector2i(obj.x, obj.y)
 		var definition: Dictionary = Catalog.OBJECTS[obj["class"]]
@@ -143,12 +144,16 @@ func reindex(level: Dictionary) -> void:
 			for x in range(pos.x, rect.end.x):
 				var cell := Vector2i(x, y)
 				occupied[cell] = obj
+				if not heights.has(cell):
+					heights[cell] = []
+				heights[cell].append(definition.placementHeight)
 				if definition.blocks:
 					blocked[cell] = true
 		if obj["class"] == "door":
 			_set_wall(level.tiles, pos, SIDES.find(obj.rotation), DOOR)
 	level.blocked = blocked
 	level.occupied = occupied
+	level.heights = heights
 	Rooms.update(level)
 
 
@@ -176,10 +181,8 @@ static func _fits(level: Dictionary, id: String, pos: Vector2i, rotation: int) -
 			var cell := Vector2i(x, y)
 			if not level.tiles.has(cell):
 				return false
-			if level.occupied.has(cell):
-				var other: Dictionary = Catalog.OBJECTS[level.occupied[cell]["class"]]
-				if other.placementHeight == definition.placementHeight:
-					return false
+			if level.heights.has(cell) and definition.placementHeight in level.heights[cell]:
+				return false
 			var walls: Array = level.tiles[cell].walls
 			if (x > pos.x and walls[3] != 0) or (y > pos.y and walls[0] != 0):
 				return false
