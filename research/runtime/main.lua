@@ -12,11 +12,17 @@ end
 seed(os.time())
 fs.load("original_main.lua")()
 
-local function frame()
+local function frame(screenshot)
     love.event.pump()
     love.update(1 / 60)
     love.graphics.clear()
     love.draw()
+    if screenshot then
+        local image = love.graphics.newScreenshot():encode("png")
+        local file = assert(io.open(screenshot .. ".png", "wb"))
+        file:write(image:getString())
+        file:close()
+    end
     love.graphics.present()
 end
 
@@ -48,8 +54,8 @@ local function newGame()
     frame()
 end
 
-local function snapshot()
-    local path = game.getSaveFileName("culture")
+local function snapshot(name)
+    local path = game.getSaveFileName(name or "culture")
     local preview = game.getPreviewFile(path)
     game.beginSaving(path)
     frame()
@@ -71,8 +77,15 @@ function love.run()
     frame()
     record("loaded", GAME_VERSION, jit.version, fs.loadedMods)
     assert(fs.loadedMods == 1)
-    local probe = assert(game.cultureExperiment, "probe not loaded")
     newGame()
+    if fs.exists("acceptance.lua") then
+        fs.load("acceptance.lua")(frame, snapshot, enter, seed)
+        game.returnToMainMenu()
+        game.quit()
+        record("complete")
+        return
+    end
+    local probe = assert(game.cultureExperiment, "probe not loaded")
     local pool = employeeCirculation
     local seekers = pool:getJobSeekers()
     local best = assert(seekers[1])

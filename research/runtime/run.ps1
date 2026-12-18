@@ -1,3 +1,4 @@
+param([switch]$Acceptance)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $lab = "$PSScriptRoot/lab"
@@ -27,10 +28,21 @@ foreach ($name in 'conf.lua','main.lua') {
     Rename-Item "$work/$name" "original_$name"
     Copy-Item "$PSScriptRoot/$name" $work
 }
-$files = New-Item -ItemType Directory -Force "$work/mods/culture-probe/files"
-New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/culture-probe" | Out-Null
-Copy-Item "$PSScriptRoot/probe.lua" "$files/main.lua"
-Copy-Item "$PSScriptRoot/../../mods/CorporateCulture/files/cc_model.lua" "$files/model.lua"
+if ($Acceptance) {
+    New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/CorporateCulture" | Out-Null
+    Set-Content "$work/game_dev_studio/language" 'cn' -NoNewline -Encoding ascii
+    New-Item -ItemType Directory -Force "$work/mods" | Out-Null
+    Copy-Item "$root/mods/CorporateCulture" "$work/mods" -Recurse
+    Add-Content "$work/mods/CorporateCulture/files/main.lua" "`ngame.CorporateCulture = CorporateCulture"
+    Copy-Item "$PSScriptRoot/acceptance.lua" $work
+    $result = 'acceptance.tsv'
+} else {
+    $files = New-Item -ItemType Directory -Force "$work/mods/culture-probe/files"
+    New-Item -ItemType Directory -Force "$work/game_dev_studio/mods/culture-probe" | Out-Null
+    Copy-Item "$PSScriptRoot/probe.lua" "$files/main.lua"
+    Copy-Item "$PSScriptRoot/../../mods/CorporateCulture/files/cc_model.lua" "$files/model.lua"
+    $result = 'results.tsv'
+}
 $trace = "$work/trace.tsv"
 $info = [Diagnostics.ProcessStartInfo]::new($exe)
 $info.UseShellExecute = $false
@@ -48,4 +60,4 @@ if (!$process.WaitForExit(120000)) {
 }
 Get-Content $trace
 if ($process.ExitCode -or (Get-Content $trace -Tail 1) -ne 'complete') { throw 'Game experiment failed' }
-Copy-Item $trace "$PSScriptRoot/results.tsv" -Force
+Copy-Item $trace "$PSScriptRoot/$result" -Force
