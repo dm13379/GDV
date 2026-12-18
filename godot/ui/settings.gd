@@ -103,8 +103,15 @@ func _video(box: VBoxContainer) -> void:
 	_select(box, "Resolution", "resolution", names, resolutions, Vector2i(1280, 720))
 	_select(box, "Screen mode", "mode", ["Windowed", "Borderless", "Fullscreen"], [0, 1, 2], 0)
 	_toggle(box, "Vertical sync", "vsync", false)
+	_toggle(box, "Cast shadows", "cast_shadows", true)
+	_select(box, "Ambient occlusion", "ao_samples", ["Disabled", "Low", "Medium", "High"],
+		[0, 7, 10, 14], 7)
+	_select(box, "Lightmap size", "lightmap_size", ["Small", "Normal", "Large", "Very large", "Huge"],
+		[2, 3, 4, 5, 7], 3)
 	_select(box, "Weather intensity", "weather", ["100", "250", "500", "1000", "1500"],
 		[100, 250, 500, 1000, 1500], 500)
+	_select(box, "Pedestrian count", "pedestrian_count", ["Disabled", "25", "50", "100", "200"],
+		[0, 25, 50, 100, 200], 50)
 
 func _general(box: VBoxContainer) -> void:
 	var periods := ["Disabled"]

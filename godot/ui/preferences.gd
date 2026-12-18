@@ -12,6 +12,13 @@ const KEYS := {
 const VOLUMES := {"Effects": 1.0, "Speech": 1.0, "Ambient": 1.0, "Music": 0.5}
 var config := ConfigFile.new()
 static var drop_limit := 500
+static var cast_shadows := true
+static var ao_samples := 7
+static var ambient_occlusion: bool:
+	get:
+		return ao_samples > 0
+static var lightmap_size := 3
+static var pedestrian_count := 50
 var music := AudioStreamPlayer.new()
 var effects := AudioStreamPlayer.new()
 var playlist: Array[String] = []
@@ -34,6 +41,10 @@ func _ready() -> void:
 
 func apply() -> void:
 	drop_limit = config.get_value("game", "weather", 500)
+	cast_shadows = config.get_value("game", "cast_shadows", true)
+	ao_samples = config.get_value("game", "ao_samples", 7)
+	lightmap_size = config.get_value("game", "lightmap_size", 3)
+	pedestrian_count = config.get_value("game", "pedestrian_count", 50)
 	TranslationServer.set_locale(config.get_value("game", "language", "en"))
 	AudioServer.set_bus_volume_db(0, linear_to_db(config.get_value("game", "volume", 1.0)))
 	for id: String in VOLUMES:
