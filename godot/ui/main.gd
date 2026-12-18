@@ -110,7 +110,7 @@ func _enter(game: Session) -> void:
 	_show_event()
 
 func _process(delta: float) -> void:
-	if session and not modal:
+	if session and not modal and not office.library_open():
 		_show_event()
 		if not modal:
 			session.advance(delta)
@@ -165,7 +165,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if dismiss.is_valid() and (key == KEY_ESCAPE or (
 				modal.has_node("Timeline") and preferences.command(key) == "timeline")):
 			dismiss.call()
-	elif session:
+	elif session and not office.library_open():
 		match key:
 			KEY_ESCAPE:
 				if office.panel.visible:
