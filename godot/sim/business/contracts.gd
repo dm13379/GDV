@@ -39,6 +39,7 @@ const PUBLISHERS := {
 
 var offer: Dictionary = {}
 var projects: Dictionary = {}
+var history: Dictionary = {}
 var publishing: Dictionary = {}
 var cooldowns: Dictionary = {}
 var refuse_all := false
@@ -47,13 +48,14 @@ var _events: Array[Dictionary] = []
 var _rng := RandomNumberGenerator.new()
 
 func snapshot() -> Dictionary:
-	return {"offer": offer, "projects": projects, "publishing": publishing,
+	return {"offer": offer, "projects": projects, "history": history, "publishing": publishing,
 		"cooldowns": cooldowns, "refuse_all": refuse_all, "day": _today,
 		"events": _events, "random": _rng.state}.duplicate(true)
 
 func restore(data: Dictionary) -> void:
 	offer = data.offer.duplicate(true)
 	projects = data.projects.duplicate(true)
+	history = data.history.duplicate(true)
 	publishing = data.publishing.duplicate(true)
 	cooldowns = data.cooldowns.duplicate()
 	refuse_all = data.refuse_all
@@ -334,6 +336,9 @@ func off_market(id: String) -> void:
 	var p: Dictionary = PUBLISHERS[job.publisher]
 	if job.sales < job.funding * p.cover:
 		_event("shortfall",id,-roundf(job.funding * p.repay + job.instant))
+	job.state = "off_market"
+	job.off_market_day = _today
+	history[id] = job
 	projects.erase(id)
 	publishing.erase(id)
 
