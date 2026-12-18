@@ -294,13 +294,27 @@ static func on_day(c: Dictionary) -> void:
 		available.erase(best.id)
 		assigned[best.id] = task
 	var employee := Employee.new()
+	var support := {}
+	for task: Dictionary in assigned.values():
+		if task.data.get("multipleEmployees", false):
+			support[task.data.workField] = 0.0
+	for colleague: Dictionary in available.values():
+		employee.setup(0, colleague)
+		for field: String in support:
+			support[field] += employee.skill_boost(field) - 1.0
+	for field: String in support:
+		if support[field] > 7.0:
+			support[field] = 7.0 + pow(support[field] - 7.0, 0.6) * 0.8
 	for worker: Dictionary in c.staff:
 		if not assigned.has(worker.id):
 			continue
 		var skill: String = assigned[worker.id].data.workField
 		employee.setup(0, worker)
 		var amount: float = employee.efficiency(skill, "game") * factor * game.familiarity[worker.id] * 1.5 / 0.75
-		progress.work(game, worker, amount, rng)
+		var input := worker.duplicate()
+		input.delta = 1.0
+		input.team_skill_boost = (1.5 / 0.75) * support.get(skill, 0.0) / amount
+		progress.work(game, input, amount, rng)
 	game.rng_state = rng.state
 
 static func release(c: Dictionary, day: float, platforms: RefCounted) -> Dictionary:
