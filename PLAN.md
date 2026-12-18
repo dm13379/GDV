@@ -1,5 +1,20 @@
 # 工程恢复计划
 
+## 单机迁移
+
+各任务遵循用户 AGENTS.md、[任务书](task.md) 和 [协作约定](task-README-before.md)。步骤 1、2、4 至 7 可并行准备。步骤 3 汇集实现，步骤 8 在全部实现完成后统一执行。
+
+1. engine 比较原始和上游引擎，选取能提供所需接口的本地运行库，生成 `standalone/runtime/`。
+2. lua 追踪平台调用与混合职责，迁移源码与资源，生成 `standalone/project/`。
+3. build 用 `node tools/offline/build.mjs` 串联运行库准备、迁移、工具部署、编译和发行打包，输出 `standalone/dist/`。
+4. diff 对照真实行为记录，验证差分能检出实际逻辑变化。
+5. audit 以原始发行材料为阳性对照，检查静态依赖和运行时访问。
+6. saves 在隔离副本中验证旧存档和本地 Mod，报告缺失内容的影响。
+7. debug 在真实源码上验证断点、局部变量、修改、重编译和运行结果。
+8. 验收负责人在当前 Windows 环境执行上述流程，更新 STATE.md，逐项区分已观测行为、已知差异和缺失证据。
+
+## 历史恢复计划
+
 依据 task.md 和用户 AGENTS.md，原发行文件只读。各步骤由对应负责人独占文件，提交工具和报告，统一由验收负责人执行最终验证。
 
 1. pack 解析发行包、校验并建立 baseline、project、runtime，提供构建命令。

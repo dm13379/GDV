@@ -1,5 +1,17 @@
 # Game Dev Studio 1.1.2.3 工程恢复
 
+## 单机工程
+
+从已有恢复基线生成单机工程，在仓库根执行 `node tools/offline/build.mjs`。重新迁移前请保存独立工程中的修改。日常开发在 `standalone/` 内执行下列命令。
+
+- `node tools/compile.mjs` 编译源码。
+- `node tools/run.mjs` 启动开发版。
+- `node tools/build.mjs` 编译并生成 `dist/game_dev_studio.exe`。
+
+查阅 [验收记录](STATE.md) 确认实际验证范围。下文记录原发行版本的恢复流程，涉及原平台环境。根目录的 `dist/` 和 `portable/` 属于恢复阶段。
+
+## 历史恢复工程
+
 从已有工作区开发时，直接编辑 project/ 下的文本 Lua 和资源。若同名文件存在于 editable/，请编辑 editable/ 那份源码，再运行 `node tools/equiv.mjs compile`。对应的 project/ 文件是编译产物。保留这一步可以让 LuaJIT 按发行包的顺序重建常量表。修改前保存自己的版本，避免重做恢复覆盖工作。
 
 ## 开发与发布
