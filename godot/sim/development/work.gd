@@ -157,6 +157,7 @@ func _advance_project(dev: RefCounted, project: Dictionary, engine: bool, delta:
 	var offices := _office_efficiency(dev.staff, members, desks)
 	var assigned := _assign(dev, project, members, levels)
 	var ready: bool = project.get("ready", false)
+	var finished: bool = project.get("finished", false)
 	for person: Employee in members:
 		if not assigned.has(person.id):
 			continue
@@ -190,6 +191,8 @@ func _advance_project(dev: RefCounted, project: Dictionary, engine: bool, delta:
 		dev.engines.finish(engine_staff(dev, project.team), dev.rng, project.team)
 	elif not engine and not ready and project.ready:
 		dev.ready_to_release.emit(project)
+	if not engine and not finished and project.finished:
+		dev.initial_finish.emit(project)
 
 
 func advance(dev: RefCounted, delta: float) -> void:
