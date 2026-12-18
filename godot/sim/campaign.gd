@@ -98,7 +98,7 @@ func start(mode: String, random: RandomNumberGenerator, options: Dictionary = {}
 		"reputation": data.get("startingReputation", 0), "retire": options.get("retire", true),
 		"engine_count": engines, "engine_name": data.startingEngineName if data.get("startingEngineName", false) else "",
 		"unlock_tech": data.get("unlockTechAtStartTime", false),
-		"users": data.get("startingUserCount", (year - 1988) ** 2 * data.get("usersPerYear", 125000)),
+		"users": data.get("startingUserCount", 200000) + (year - 1988) ** 2 * data.get("usersPerYear", 125000),
 		"restrictions": data.get("restrictActions", []), "hud": data.get("startingHUDVisibility", 0)
 	}
 	page.clear()
