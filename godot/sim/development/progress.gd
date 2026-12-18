@@ -138,10 +138,13 @@ func _add(values: Dictionary, key: String, amount: float) -> void:
 
 func add_quality_point(game: Dictionary, id: String, amount: float, from_employee: bool, task_id: String = "") -> void:
 	_add(game.get_or_add("quality", {}), id, amount)
-	var source := "employee" if from_employee else "feature"
-	_add(game.get_or_add(source + "_quality", {}), id, amount)
+	var employee: Dictionary = game.get_or_add("employee_quality", {})
+	var feature: Dictionary = game.get_or_add("feature_quality", {})
+	_add(employee if from_employee else feature, id, amount)
 	if not task_id.is_empty():
-		_add(game.quality_by_tasks[task_id][source], id, amount)
+		var tasks: Dictionary = game.get_or_add("quality_by_tasks", {})
+		var task: Dictionary = tasks.get_or_add(task_id, {"employee": {}, "feature": {}})
+		_add(task.employee if from_employee else task.feature, id, amount)
 
 
 func _contribute(game: Dictionary, task: Dictionary, worker: Dictionary, gained: int) -> void:
