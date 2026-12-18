@@ -28,7 +28,7 @@ func bind(session: Session) -> void:
 	var top := _bar(Rect2(88, 0, 1, 52), false)
 	_action(top, "menu", "Main Menu", Vector2(10, 9), Rect2(227, 455, 32, 32), Rect2(260, 455, 32, 32))
 	_cash = _metric(top, 54, Rect2(326, 455, 30, 27), "Click to view full report.")
-	_cash.get_parent().gui_input.connect(_fund_input)
+	_cash.get_parent_control().gui_input.connect(_fund_input)
 	_reputation = _metric(top, 246, Rect2(293, 455, 32, 31), "Every point of Reputation is a potential sale of any game you release.")
 	_opinion = _metric(top, 438, Rect2(194, 455, 32, 32), "Your Opinion level. The lower the value, the more likely people are to pirate your games.")
 	var calendar := _image(top, Vector2(632, 1), Rect2(0, 0, 248, 54))
@@ -128,10 +128,14 @@ func _metric(parent: Control, x: int, region: Rect2, hint: String) -> Label:
 	return _label(box, 40, 134)
 
 
-func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Rect2, hover: Rect2) -> void:
+func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Rect2, hover: Rect2, extent: Vector2 = Vector2.ZERO) -> void:
 	var button := TextureButton.new()
 	button.texture_normal = _texture(ICONS, normal)
 	button.texture_hover = _texture(ICONS, hover)
+	if extent != Vector2.ZERO:
+		button.ignore_texture_size = true
+		button.stretch_mode = TextureButton.STRETCH_SCALE
+		button.size = extent
 	button.position = pos
 	button.tooltip_text = tr(hint)
 	button.pressed.connect(action.emit.bind(id))
@@ -140,14 +144,4 @@ func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Re
 
 func _socket(bar: Control, x: int, id: String, hint: String, normal: Vector2, hover: Vector2) -> void:
 	_image(bar, Vector2(x, 0), Rect2(0, 0, 70, 50), BORDERS)
-	var extent := Vector2(54, 54)
-	var button := TextureButton.new()
-	button.texture_normal = _texture(ICONS, Rect2(normal, Vector2(64, 64)))
-	button.texture_hover = _texture(ICONS, Rect2(hover, Vector2(64, 64)))
-	button.ignore_texture_size = true
-	button.stretch_mode = TextureButton.STRETCH_SCALE
-	button.size = extent
-	button.position = Vector2(x + 8, -5)
-	button.tooltip_text = tr(hint)
-	button.pressed.connect(action.emit.bind(id))
-	bar.add_child(button)
+	_action(bar, id, hint, Vector2(x + 8, -5), Rect2(normal, Vector2(64, 64)), Rect2(hover, Vector2(64, 64)), Vector2(54, 54))
