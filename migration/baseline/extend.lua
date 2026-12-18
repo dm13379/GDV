@@ -1,0 +1,63 @@
+do
+    local project = gameProject.new(studio)
+    local function contribute(category, amount, employee)
+        project:addQualityPoint(category, amount, employee)
+        record("quality", category, amount, employee, project:getQuality(category),
+            project:getEmployeeQualityContribution(category) or 0,
+            project:getFeatureQualityContribution(category) or 0, project:getTotalQuality())
+    end
+    contribute("graphics", 2.5, true)
+    contribute("graphics", 5, false)
+    contribute("sound", 1, false)
+    contribute("graphics", 0.75, true)
+    for _, price in ipairs(gameProject.PRICE_POINTS) do
+        assert(project:setPrice(price))
+        record("price", project:getPrice(), project:getScalePriceAffector())
+    end
+    local maximum = platformShare:getMaxGameScale()
+    for scale = gameProject.SCALE_MIN, maximum do
+        record("ideal", maximum, scale, project:getScaleIdealPriceAffector(maximum, scale))
+    end
+end
+
+do
+    local observer = {}
+    local frame = 0
+    local names = {"NEW_DAY", "NEW_WEEK", "NEW_MONTH", "NEW_YEAR", "NEW_TIMELINE"}
+    for _, name in ipairs(names) do
+        events:addFunctionReceiver(observer, function()
+            record("boundary", frame, name, timeline:getTime(), timeline:getDay(),
+                timeline:getWeek(), timeline:getMonth(), timeline:getYear(), studio:getFunds())
+        end, timeline.EVENTS[name])
+    end
+    local function tick()
+        frame = frame + 1
+        love.update(1/60)
+    end
+    local function sample(action)
+        tick()
+        record("speed", frame, action, timeline:getSpeed(), timeline:isPaused(),
+            timeline:getTime(), timeline:getPassedTime(), studio:getFunds())
+    end
+    for speed = 0, 5 do
+        timeline:setSpeed(speed)
+        sample(speed)
+    end
+    timeline:pause()
+    sample("pause")
+    timeline:resume()
+    sample("resume")
+    while timeline:getYear() < 1989 do
+        while timeline:isPaused() do
+            local window = assert(frameController.allFrames[frameController:getFrameCount()])
+            record("choice", frame, window:getTitle(), 1)
+            assert(window:getButtons()[1]):onClick(0,0,gui.mouseKeys.LEFT)
+        end
+        assert(timeline:getSpeed() > 0)
+        tick()
+    end
+    record("year", frame, timeline:getYear(), timeline:getTime(), studio:getFunds(), studio:getLoan())
+    for _, name in ipairs(names) do
+        events:removeFunctionReceiver(observer, timeline.EVENTS[name])
+    end
+end
