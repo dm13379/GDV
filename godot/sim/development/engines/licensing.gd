@@ -115,6 +115,12 @@ func monthly_income(owned: Dictionary, rng: RandomNumberGenerator) -> int:
 	return money
 
 
+func starting_engine(name: String, year: int, month: int, owned: Dictionary, rng: RandomNumberGenerator) -> void:
+	var engine := _generate_engine(year, month, 0.9, rng)
+	engine.attractiveness = attractiveness(engine)
+	owned[name] = engine
+
+
 func generate(count: int, year: int, month: int, day: float, rng: RandomNumberGenerator) -> void:
 	for i in count:
 		_release(year, month, day, rng)
@@ -183,15 +189,12 @@ func _release(year: int, month: int, day: float, rng: RandomNumberGenerator) -> 
 		fraction = rng.randf_range(0.7, 0.85)
 	else:
 		fraction = rng.randf_range(0.5, 0.7)
-	var engine := {
-		"series": series, "version": version, "day": day, "always_free": free and version > 1,
-		"licensed": true, "licenses_sold": 0, "money_made": 0, "revision": 1,
-		"features": [], "feature_count": 0, "speed": 1.0
-	}
-	_fill(engine, year * 12 + month, fraction, rng)
-	engine.performance = rng.randi_range(50, 85) / 100.0
-	engine.integrity = rng.randi_range(30, 90) / 100.0
-	engine.ease_of_use = rng.randi_range(40, 90) / 100.0
+	var engine := _generate_engine(year, month, fraction, rng)
+	engine.series = series
+	engine.version = version
+	engine.day = day
+	engine.always_free = free and version > 1
+	engine.licensed = true
 	if rng.randi_range(1, 100) <= (15 if free else 35):
 		for stat: String in ["performance", "integrity", "ease_of_use"]:
 			engine[stat] = minf(1.0, roundf(engine[stat] * rng.randf_range(1.0, 1.4) * 100.0) / 100.0)
@@ -200,6 +203,18 @@ func _release(year: int, month: int, day: float, rng: RandomNumberGenerator) -> 
 	var title := "%s v%d.0" % [series, version]
 	market[title] = engine
 	return title
+
+
+func _generate_engine(year: int, month: int, fraction: float, rng: RandomNumberGenerator) -> Dictionary:
+	var engine := {
+		"licensed": false, "licenses_sold": 0, "money_made": 0, "revision": 1,
+		"features": [], "feature_count": 0, "speed": 1.0
+	}
+	_fill(engine, year * 12 + month, fraction, rng)
+	engine.performance = rng.randi_range(50, 85) / 100.0
+	engine.integrity = rng.randi_range(30, 90) / 100.0
+	engine.ease_of_use = rng.randi_range(40, 90) / 100.0
+	return engine
 
 
 static func _month(id: String) -> int:
