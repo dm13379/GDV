@@ -69,6 +69,7 @@ var knowledge: Dictionary
 var grumpiness: float
 var days_without_vacation: float
 var learning_speed: float
+var learning_modifier: float
 
 func setup(person_id: int, config: Dictionary) -> void:
 	id = person_id
@@ -100,6 +101,7 @@ func setup(person_id: int, config: Dictionary) -> void:
 	experience = config.get("experience", 0.0)
 	attribute_points = config.get("attribute_points", 0)
 	learning_speed = config.get("learning_speed", 3.0 if player else 1.0)
+	learning_modifier = config.get("learning_modifier", 1.0)
 	interests = config.get("interests", []).duplicate(true)
 	knowledge = config.get("knowledge", {}).duplicate(true)
 	grumpiness = config.get("grumpiness", 0.0)
@@ -123,6 +125,7 @@ func snapshot() -> Dictionary:
 		"skills": skills.duplicate(), "attributes": attributes.duplicate(),
 		"skill_experience": skill_experience.duplicate(), "experience": experience,
 		"attribute_points": attribute_points, "learning_speed": learning_speed,
+		"learning_modifier": learning_modifier,
 		"interests": interests.duplicate(true), "knowledge": knowledge.duplicate(true),
 		"grumpiness": grumpiness, "days_without_vacation": days_without_vacation,
 		"salary": salary, "base_salary": base_salary, "salary_multiplier": salary_multiplier,
@@ -235,6 +238,8 @@ func spend_points(rng: RandomNumberGenerator) -> void:
 			break
 
 func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: String = "") -> void:
+	# developer:increaseSkill scales both experience pools before role advancement scales skill XP again.
+	amount *= learning_modifier * learning_speed
 	progress_skill(skill, amount, team_size, task_id)
 	if level == 10:
 		return
@@ -270,3 +275,5 @@ func progress_skill(skill: String, amount: float, team_size: int = 1, task_id: S
 		remaining -= needed
 		skill_experience[skill] = 0.0
 		skills[skill] += 1
+		if player and skills[skill] >= 65:
+			learning_speed = 1.0
