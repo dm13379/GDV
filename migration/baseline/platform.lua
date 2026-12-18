@@ -34,7 +34,7 @@ function consoleManufacturers:handleEvent(event, ...)
         for _, manufacturer in ipairs(self.manufacturers) do
             local latest = manufacturer:getMostRecentPlatform()
             emit("manufacturer", manufacturer:getID(), manufacturer:getHealth(),
-                manufacturer:getAdvertisementCooldown(), latest and latest:getID() or "")
+                manufacturer:getAdvertisementCooldown(), latest or "")
         end
     end
     return handle(self, event, ...)
