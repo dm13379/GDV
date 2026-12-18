@@ -13,7 +13,7 @@ var body := VBoxContainer.new()
 var status := Label.new()
 
 
-func bind(game: Session) -> void:
+func bind(game: Session, awards_only := false) -> void:
 	session = game
 	add_child(tabs)
 	for caption: String in ["Contracts", "Game conventions", "Game awards"]:
@@ -23,6 +23,9 @@ func bind(game: Session) -> void:
 	tabs.set_tab_disabled(1, "game_convention" in restrictions)
 	if tabs.is_tab_disabled(0):
 		tabs.current_tab = 2 if tabs.is_tab_disabled(1) else 1
+	if awards_only:
+		tabs.hide()
+		tabs.current_tab = 2
 	add_child(status)
 	add_child(body)
 	tabs.tab_changed.connect(_refresh)
@@ -213,7 +216,18 @@ func _awards() -> void:
 		_label("%s · %s" % [tr("Nominated"), awards.player_game.name])
 	else:
 		_label(tr("Registration opens in September") + " · 1998+")
+	_label(tr("GAME_AWARDS_PARTICIPATION_RESULTS"))
 	for result: Dictionary in awards.history:
+		if not tabs.visible:
+			if result.player_game.is_empty():
+				continue
+			var player: Dictionary = result.player_game
+			_label("%d · %s" % [result.year, player.name])
+			if result.goty.get("player", false):
+				_label(tr("GAME_AWARDS_GOTY_WIN_TEXT"))
+			if result.categories[player.genre].get("player", false):
+				_label(tr("GAME_AWARDS_CATEGORY_WIN_TEXT").replace("GENRE", player.genre))
+			continue
 		_label("%d · %s · %s" % [result.year, tr("Game of the Year"), result.goty.name])
 		for genre: String in result.categories:
 			_label("%s · %s" % [tr(genre), result.categories[genre].name])
