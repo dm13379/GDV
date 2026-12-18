@@ -47,6 +47,7 @@ var _audio := AudioStreamPlayer.new()
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_audio.bus = &"Effects"
 	add_child(_audio)
 	add_child(_room)
 	_room.size = Vector2(1680,720)

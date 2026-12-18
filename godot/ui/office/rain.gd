@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Weather = preload("res://sim/office/weather.gd")
+const Preferences = preload("res://ui/preferences.gd")
 const LIGHT = preload("res://ui/office/rainLow.ogg")
 const MEDIUM = preload("res://ui/office/rainMed.ogg")
 const HEAVY = preload("res://ui/office/rainHeavy.ogg")
@@ -19,6 +20,8 @@ var weather: Weather
 
 func bind(view: Control, model: Weather) -> void:
 	if not rain.get_parent():
+		rain.bus = &"Ambient"
+		thunder.bus = &"Ambient"
 		view.add_child(rain)
 		view.add_child(thunder)
 		rain.volume_db = linear_to_db(0.5)
@@ -58,7 +61,7 @@ func advance(step: float, size: Vector2, zoom: float) -> void:
 		return
 	direction = weather.direction
 	var velocity := Vector2.from_angle(direction) * 800 * zoom * step
-	var limit := int(500 * intensity)
+	var limit := int(Preferences.drop_limit * intensity)
 	drop_budget += step * 240 * intensity
 	drops.resize(mini(limit, drops.size()))
 	for i in mini(int(drop_budget), limit - drops.size()):
