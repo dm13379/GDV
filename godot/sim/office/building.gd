@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal construction_event(event_name: String)
+
 const Finance = preload("res://sim/finance.gd")
 const Catalog = preload("res://sim/office/catalog.gd")
 const Rooms = preload("res://sim/office/rooms.gd")
@@ -10,6 +12,7 @@ const DOOR := 1000
 const NEW_FLOOR := 2
 
 var buildings: Array[Dictionary] = []
+var building_purchases: bool = true
 var finance: Finance
 var revision: int = 0
 var current_day: float = 0.0
@@ -39,14 +42,22 @@ func _pay(cost: int) -> bool:
 
 
 func buy(index: int) -> bool:
-	if index < 0 or index >= buildings.size():
+	if not building_purchases or index < 0 or index >= buildings.size():
 		return false
 	var building := buildings[index]
 	if building.owned or not _pay(building.cost):
 		return false
 	building.owned = true
 	revision += 1
+	construction_event.emit("officeBuilding.EVENTS.PURCHASED")
 	return true
+
+
+func take_over(offices: Array) -> void:
+	for building in buildings:
+		if not building.owned and building.id in offices:
+			building.owned = true
+			revision += 1
 
 
 func add_floor(index: int) -> bool:
@@ -114,6 +125,7 @@ func expand(index: int, rotation: int, id: int) -> bool:
 		reindex(level)
 	building.expandable[rotation] -= 1
 	revision += 1
+	construction_event.emit("studio.expansion.EVENTS.EXPANDED_OFFICE")
 	return true
 
 
@@ -205,6 +217,8 @@ func _fits_floors(id: String, pos: Vector2i, rotation: int, floor_number: int) -
 		return false
 	if id != "staircase":
 		return true
+	if rotation != 1 and rotation != 4:
+		return false
 	for obj: Dictionary in level.objects:
 		if obj["class"] == id and not obj.get("upper", false):
 			return false
