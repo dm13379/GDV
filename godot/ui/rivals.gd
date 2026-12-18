@@ -30,10 +30,10 @@ func bind(session: Session) -> void:
 	add_child(_status)
 	add_child(_content)
 	_selector.item_selected.connect(_select)
-	_populate()
+	_populate(true)
 
 
-func _populate() -> void:
+func _populate(interacting: bool = false) -> void:
 	_selector.clear()
 	for key: String in _session.market.rivals.companies:
 		var company: Dictionary = _session.market.rivals.companies[key]
@@ -44,15 +44,17 @@ func _populate() -> void:
 	_tabs.visible = _selector.item_count > 0
 	_selector.visible = _tabs.visible
 	if _tabs.visible:
-		_select(0)
+		_select(0, interacting)
 	else:
 		_summary.text = tr("No rival companies")
 		_clear()
 
 
-func _select(index: int) -> void:
+func _select(index: int, interacting: bool = true) -> void:
 	_id = _selector.get_item_metadata(index)
 	_company = _session.market.rivals.companies[_id]
+	if interacting:
+		_session.dispatch("rivalGameCompany.EVENTS.FILL_INTERACTION", {"rival_id": _id})
 	_status.text = ""
 	_display(_tabs.current_tab)
 
@@ -223,8 +225,6 @@ func _respond(index: int) -> void:
 
 func _effect(action: String, details: Dictionary) -> void:
 	_session.market.rivals.call_effect(_id, action, details)
-	if action == "asked_about_bribe" and details.known:
-		_session.market.ads.press.known_chances[details.id] = true
 
 
 func _reconsider() -> void:
