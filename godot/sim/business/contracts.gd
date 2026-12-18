@@ -267,7 +267,7 @@ func _evaluate_request(id: String, request: Dictionary, studio: Dictionary) -> v
 			total += game.rating
 			count += 1
 	var average := total / maxi(count,1)
-	var risk := 1 - absf(average - p.minimum) / (10 - p.minimum)
+	var risk: float = 1 - absf(average - p.minimum) / (10 - p.minimum)
 	if studio.reputation < p.publish_rep.x or studio.employees < p.employees or request.scale < p.publish_scale.x or average < p.minimum or risk >= request.roll:
 		request.state = "declined"
 		_event("declined",id)

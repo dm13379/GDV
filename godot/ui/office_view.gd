@@ -192,7 +192,7 @@ func _draw() -> void:
 				shading.shadow(self, entry.levels[0].tiles, visible_cells, session.clock.time, zoom)
 	for index in session.office.buildings.size():
 		var building: Dictionary = session.office.buildings[index]
-		var roof := editing_roof or (not building.owned and not editing_map)
+		var roof: bool = editing_roof or (not building.owned and not editing_map)
 		illumination = sunlight
 		var levels: Array = building.levels
 		var level: Dictionary = levels[mini(floor_number, levels.size()) - 1]
