@@ -12,16 +12,18 @@ const DEMOS := [
 var _active: Dictionary = {}
 var _facts: Dictionary = {}
 var _held := 0
+var _demo_unlocked := false
 
 
 func snapshot() -> Dictionary:
-	return {"active": _active.duplicate(true), "facts": _facts.duplicate(true), "held": _held}
+	return {"active": _active.duplicate(true), "facts": _facts.duplicate(true), "held": _held, "demo_unlocked": _demo_unlocked}
 
 
 func restore(data: Dictionary) -> void:
 	_active = data.active.duplicate(true)
 	_facts = data.facts.duplicate(true)
 	_held = data.held
+	_demo_unlocked = data.demo_unlocked
 
 
 func _question(id: String, description: String, answers: Array, scores: Array, fact: String = "") -> Dictionary:
@@ -139,7 +141,8 @@ func current(project_id: int, reviewer: String) -> Dictionary:
 	var q: Dictionary = state.topics[0]
 	return {"type": "interview_question", "project_id": project_id, "reviewer": reviewer,
 		"topic": q.topic, "description": q.description, "answers": q.answers.duplicate(),
-		"can_play": state.start and _held >= 4 and not state.demo, "reputation_gain": 0.0}
+		"can_assign": state.start and not state.demo,
+		"can_play": state.start and _demo_unlocked and not state.demo, "reputation_gain": 0.0}
 
 
 func offer_demo(project_id: int, reviewer: String) -> bool:
@@ -149,16 +152,52 @@ func offer_demo(project_id: int, reviewer: String) -> bool:
 	return true
 
 
-func answer(project: Dictionary, reviewer: String, choice: int, reputation: float, day: float, rng: RandomNumberGenerator, bribe_count: int = 0, last_bribe: float = 0.0) -> Dictionary:
+func _hype(project: Dictionary, state: Dictionary, rng: RandomNumberGenerator) -> void:
+	if project.get("hype_counter", 0) < 4:
+		project.hype_counter = project.get("hype_counter", 0) + 1
+		state.multiplier = rng.randi_range(4, 6)
+
+
+func manager_score(project: Dictionary, reviewer: String, manager: Dictionary) -> float:
+	var state: Dictionary = _active["%d:%s" % [project.id, reviewer]]
+	var ceiling := 0.0
+	for q: Dictionary in state.topics:
+		ceiling += maxf(0.0, q.scores.max())
+	var score: float = manager.attributes.charisma * 2.5 + manager.skills.management * 0.2
+	var days: float = project.get("involvement", {}).get(manager.id, 0)
+	if days < 14:
+		score -= (14 - days) * 5
+	else:
+		var duration: float = project.get("days_worked", days)
+		var efficiency := 1.0
+		if duration > days:
+			efficiency = minf(1.0, 0.5 + days / (duration - days) * (1.0 + days / duration))
+		score += days * 2 * efficiency
+	return maxf(5, minf(score, ceiling))
+
+
+func assign_manager(project: Dictionary, reviewer: String, manager: Dictionary, reputation: float, day: float, rng: RandomNumberGenerator, bribe_count: int = 0, last_bribe: float = 0.0, always_hype: bool = false) -> Dictionary:
+	if manager.role != "manager" or not current(project.id, reviewer).get("can_assign", false):
+		return {}
+	var state: Dictionary = _active["%d:%s" % [project.id, reviewer]]
+	state.score = roundi(manager_score(project, reviewer, manager))
+	if always_hype:
+		_hype(project, state, rng)
+	if _demo_unlocked and project.get("stage") == 3:
+		var rating: float = project.get("demo_rating", project.get("rating", project.get("score", 0.0)))
+		state.score = roundi(state.score + rating * 15)
+	return _finish(project, reviewer, reputation, day, bribe_count, last_bribe, not manager.player, true)
+
+
+func answer(project: Dictionary, reviewer: String, choice: int, reputation: float, day: float, rng: RandomNumberGenerator, bribe_count: int = 0, last_bribe: float = 0.0, has_employee: bool = false) -> Dictionary:
 	var key := "%d:%s" % [project.id, reviewer]
 	var state: Dictionary = _active.get(key, {})
 	if state.is_empty() or choice < 0 or choice >= state.topics[0].answers.size():
 		return {}
 	state.start = false
 	var q: Dictionary = state.topics.pop_front()
-	if q.topic == "hype_counter_question" and choice == 1 and project.get("hype_counter", 0) < 4:
-		project.hype_counter = project.get("hype_counter", 0) + 1
-		state.multiplier = rng.randi_range(4, 6)
+	if q.topic == "hype_counter_question" and choice == 1:
+		_hype(project, state, rng)
 	state.score = roundi(state.score + q.scores[choice])
 	if q.fact == "sequels":
 		if not _facts.has("sequels"):
@@ -174,11 +213,22 @@ func answer(project: Dictionary, reviewer: String, choice: int, reputation: floa
 		state.topics.append(_question("hands_on", demo[0], demo[1], demo[2]))
 	if not state.topics.is_empty():
 		return current(project.id, reviewer)
+	return _finish(project, reviewer, reputation, day, bribe_count, last_bribe, has_employee, false)
+
+
+func _finish(project: Dictionary, reviewer: String, reputation: float, day: float, bribe_count: int, last_bribe: float, has_employee: bool, managed: bool) -> Dictionary:
+	var key := "%d:%s" % [project.id, reviewer]
+	var state: Dictionary = _active[key]
 	_active.erase(key)
-	_held += 1
-	project.interviews_held = project.get("interviews_held", 0) + 1
+	# 原版经理代答在 finishInterview 和 startManagerInterview 各计一次。
+	var count := 2 if managed else 1
+	_held += count
+	project.interviews_held = project.get("interviews_held", 0) + count
+	var unlocked := not _demo_unlocked and _held >= 4 and has_employee
+	_demo_unlocked = _demo_unlocked or unlocked
 	var loss := maxf(0, bribe_count * 30 - (day - last_bribe) * 2)
 	var base := ceili(maxf(5, state.score * REACH[reviewer] - loss))
 	var gain := Popularity.gain(project, base * 3 * state.multiplier, reputation + base * 0.5, day)
 	return {"type": "interview_finished", "project_id": project.id, "reviewer": reviewer,
-		"score": state.score, "reputation_gain": base * 0.5, "popularity_gain": gain}
+		"score": state.score, "reputation_gain": base * 0.5, "popularity_gain": gain,
+		"demo_unlocked": unlocked, "managed": managed}
