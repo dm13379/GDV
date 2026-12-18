@@ -54,7 +54,7 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	background_mismatch.clear()
 	year = start_year
 	elapsed = (year - 1988) * 240 + (start_month - 1) * 20
-	month = 0
+	month = start_month
 	week = 0
 	total_users = starting_users if starting_users >= 0 else 200000 + (year - 1988) * (year - 1988) * 125000
 	platform_users = 0
@@ -161,7 +161,7 @@ func _replay_game(target: String) -> void:
 	if not background_mismatch.is_empty():
 		return
 	var row: Array = [] if background_draws.is_empty() else background_draws.pop_front()
-	if row.is_empty() or not is_equal_approx(row[0],elapsed) or (not target.is_empty() and row[4][1] != target):
+	if row.is_empty() or not is_equal_approx(row[0],elapsed) or (not target.is_empty() and (row[4].size() < 2 or row[4][1] != target)):
 		background_mismatch = {"time":elapsed,"target":target,"sample":row}
 		return
 	var ids: Array = []
