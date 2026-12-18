@@ -184,11 +184,12 @@ func on_week(rng: RandomNumberGenerator, player_staff: Array = []) -> void:
 func on_month(rng: RandomNumberGenerator) -> void:
 	var games: Array[Dictionary] = []
 	# 原版按平台各计一次，getMonths(当前时间, 发行时间) 对已发行游戏非正。
-	for catalog: Array in [platforms.games, platforms.background]:
-		for game: Dictionary in catalog:
-			for id: String in game.ids:
-				if platforms.active.has(id):
-					games.append(game)
+	for platform: Dictionary in platforms.active.values():
+		games.append_array(platform.get("trend_catalog", []))
+	for game: Dictionary in platforms.games:
+		for id: String in game.ids:
+			if platforms.active.has(id):
+				games.append(game)
 	trends.on_month(games, rivals.companies.size(), rng)
 	rivals.on_month(_time, rng)
 	var ledger := mmo.on_month()

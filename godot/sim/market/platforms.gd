@@ -68,6 +68,15 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 		makers[maker] = {"hp":100.0,"health":0,"target":"","boost":0.0,"until":0.0,"cooldown":0.0,
 			"evaluate":false,"bonus":false,"hint":false}
 	_release_due(rng,true)
+	_index_trend_catalog()
+
+func _index_trend_catalog() -> void:
+	# 原版按平台汇总初始饱和度。每月新增和过期的虚拟游戏只改变平台内部计数。
+	for item: Dictionary in active.values():
+		item.trend_catalog = []
+	for game: Dictionary in background:
+		for id: String in game.ids:
+			active[id].trend_catalog.append({"theme": game.theme, "genre": game.genre})
 
 func _randomize(rng: RandomNumberGenerator) -> void:
 	var cuts: Array[float] = []
@@ -167,6 +176,7 @@ func replay_background(inputs: Array) -> bool:
 			_replay_game(id)
 			if not background_mismatch.is_empty():
 				return false
+	_index_trend_catalog()
 	return true
 
 func _replay_game(target: String) -> void:
