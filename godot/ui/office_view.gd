@@ -154,7 +154,8 @@ func _draw() -> void:
 			if visible_cells.has_point(cell):
 				_walls(tiles[cell].walls, screen_at(Vector2(cell) + Vector2.ONE * 0.5))
 		for obj: Dictionary in level.objects:
-			_object(obj)
+			var tint := Color.WHITE if obj.get("valid", true) else Color(1, 0.4, 0.4)
+			_object(obj, false, tint)
 	for obj: Dictionary in data.decorationEntities:
 		_object(obj, true)
 	_draw_staff()
@@ -349,3 +350,26 @@ func _gui_input(event: InputEvent) -> void:
 				side = (side + 1) % 4
 				queue_redraw()
 
+
+func _get_tooltip(at_position: Vector2) -> String:
+	if not session or editing_map:
+		return ""
+	var cell := cell_at(at_position)
+	var index: int = session.office.building_at(cell)
+	if index < 0:
+		return ""
+	var building: Dictionary = session.office.buildings[index]
+	if not building.owned:
+		return "%s   $%d" % [building.id, building.cost]
+	var levels: Array = building.levels
+	for obj: Dictionary in levels[mini(floor_number, levels.size()) - 1].objects:
+		var spec: Dictionary = Catalog.OBJECTS[obj["class"]]
+		var extent: Vector2i = spec.size
+		if obj.rotation in [2, 8]:
+			extent = Vector2i(extent.y, extent.x)
+		if Rect2i(Vector2i(obj.x, obj.y), extent).has_point(cell):
+			var lines := PackedStringArray([tr(spec.display)])
+			for issue: String in obj.get("issues", []):
+				lines.append(tr(issue))
+			return "\n".join(lines)
+	return ""
