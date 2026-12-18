@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Content = preload("res://sim/development/catalog/registered.gd")
+const Content = preload("res://sim/development/catalog.gd")
 const Progress = preload("res://sim/development/progress.gd")
 const Reviews = preload("res://sim/development/reviews.gd")
 const Licensing = preload("res://sim/development/engines/licensing.gd")
@@ -85,46 +85,80 @@ static func _design(c: Dictionary, cfg: Dictionary, game: Dictionary, platforms:
 	game.scale = maxf(1.0, minf(1.0 + bonus, minf(maximum, skill_limit + bonus * 0.5)))
 	var calculated := minf(1.0, game.scale / market_scale) * float(cfg.maximumPrice)
 	game.price = maxf(cfg.minimumPrice, floorf((calculated + 0.01) / 5.0) * 5.0 - 0.01)
-	var tasks: Array[Dictionary] = []
-	var choices: Array[Dictionary] = []
+	var selected := {}
+	for id: String in Content.mandatory_tasks():
+		selected[id] = Content.TASKS[id]
 	var work := 0.0
-	for data: Dictionary in Content.TASKS.values():
-		if data.get("invisible", false) or data.get("category") not in Content.NEW_CATEGORIES:
-			continue
-		if data.get("releaseDate", {}).get("year", 0) > game.year:
-			continue
-		if data.get("totalQuality", 0) > 0 and not data.get("optionalForStandard", false):
-			work += data.totalWork
-		if data.get("minimumLevel", 0) <= best.get(data.get("workField"), 0) and data.get("workAmount", 0) > 0:
-			choices.append(data)
+	for id: String in Reviews.annual_features(game):
+		if Content.TASKS.has(id):
+			var data: Dictionary = Content.TASKS[id]
+			if data.taskID == "game_task" and not data.get("IMPLEMENTATION_TASK", false):
+				work += data.totalWork
 	var remaining := ceilf(maxf(0.15, work * game.scale / market_scale * 0.9))
 	var budget := floorf(c.funds * 0.5) * 0.5
-
-	var options := {}
+	var paid: Array[Dictionary] = []
+	var free: Array[Dictionary] = []
+	var perspectives: Array[Dictionary] = []
+	var alternatives := {}
+	for id: String in Content.TASK_ORDER:
+		var data: Dictionary = Content.TASKS[id]
+		var option: String = data.get("optionCategory", "")
+		if not option.is_empty():
+			alternatives.get_or_add(option, []).append(data)
+		if data.get("category") == "game_perspective":
+			perspectives.append(data)
+			continue
+		if data.get("invisible", false) or data.get("category") not in Content.NEW_CATEGORIES:
+			continue
+		var date: Dictionary = data.get("releaseDate", {})
+		if date.get("year", 0) * 12 + date.get("month", 1) > game.year * 12 + game.month:
+			continue
+		if data.get("minimumLevel", 0) > best.get(data.workField, 0):
+			continue
+		var cost := int(data.get("cost", 0))
+		if cost <= 0:
+			free.append(data)
+		elif cost <= budget:
+			paid.append(data)
+	_select(selected, perspectives[rng.randi_range(0, perspectives.size() - 1)], game)
+	for pool: Array in [paid, free]:
+		while remaining > 0 and not pool.is_empty():
+			var task: Dictionary = pool.pop_at(rng.randi_range(0, pool.size() - 1))
+			if task.get("cost", 0) > budget:
+				continue
+			if task.has("optionCategory"):
+				var eligible: Array[Dictionary] = []
+				for other: Dictionary in alternatives[task.optionCategory]:
+					if other.get("cost", 0) <= budget:
+						eligible.append(other)
+						pool.erase(other)
+				task = eligible[rng.randi_range(0, eligible.size() - 1)]
+			_select(selected, task, game)
+			remaining -= task.totalWork
+			budget -= task.get("cost", 0)
+	var filled := {}
+	for task: Dictionary in selected.values():
+		filled[task.category] = true
 	for category: String in Content.NEW_CATEGORIES:
-		if category in Content.OPTIONAL_CATEGORIES:
+		if category in Content.OPTIONAL_CATEGORIES or category in filled:
 			continue
-		var pool: Array = choices.filter(func(t: Dictionary) -> bool: return t.category == category and t.get("cost", 0) <= budget)
-		if not pool.is_empty():
-			var selected: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
-			tasks.append(selected)
+		var choices := free.filter(func(t: Dictionary) -> bool: return t.category == category)
+		if not choices.is_empty():
+			_select(selected, choices[rng.randi_range(0, choices.size() - 1)], game)
+	Progress.new().start(game, selected.values())
 
-			if selected.has("optionCategory"):
-				options[selected.optionCategory] = true
-			remaining -= selected.totalWork
-			budget -= selected.get("cost", 0)
-	while remaining > 0 and not choices.is_empty():
-		var selected: Dictionary = choices.pop_at(rng.randi_range(0, choices.size() - 1))
-		if selected in tasks or selected.get("optionCategory", "") in options or selected.get("cost", 0) > budget:
-			continue
-		tasks.append(selected)
-		if selected.has("optionCategory"):
-			options[selected.optionCategory] = true
-		remaining -= selected.totalWork
-		budget -= selected.get("cost", 0)
-	for data: Dictionary in tasks:
-		c.funds -= data.get("cost", 0)
-	Progress.new().start(game, tasks)
+
+static func _select(selected: Dictionary, task: Dictionary, game: Dictionary) -> void:
+	if selected.has(task.id):
+		return
+	selected[task.id] = task
+	for id: String in task.get("implementationTasks", []):
+		_select(selected, Content.TASKS[id], game)
+	if task.has("extraTasks"):
+		for field: String in ["genre", "theme"]:
+			for id: String in task.extraTasks.get(field, {}).get(game[field], []):
+				_select(selected, Content.TASKS[id], game)
+
 
 static func _advertise(c: Dictionary, day: float, rng: RandomNumberGenerator) -> void:
 	var game: Dictionary = c.project
@@ -189,7 +223,7 @@ static func on_week(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumbe
 	licensing.active_platforms = platforms.active.keys()
 	licensing._fill(engine, 1988 * 12 + floori(day / 20) + 1, 0.8, rng)
 	var game := {
-		"name": _name(c, companies, rng), "dev_type": "new_game", "year": 1988 + floori(day / 240),
+		"name": _name(c, companies, rng), "dev_type": "new_game", "month": floori(day / 20) % 12 + 1, "year": 1988 + floori(day / 240),
 		"genre": _pick(Content.GENRES, c.get_or_add("genre_mastery", {}), trends.get("genres", {}), rng),
 		"theme": _pick(Content.THEMES, c.get_or_add("theme_mastery", {}), trends.get("themes", {}), rng),
 		"audience": Content.AUDIENCES.keys()[rng.randi_range(0, Content.AUDIENCES.size() - 1)],
