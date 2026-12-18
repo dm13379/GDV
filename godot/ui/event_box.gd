@@ -33,6 +33,7 @@ func bind(game: Session) -> void:
 	scroll.add_child(rows)
 	for record in game.event_log:
 		_append(record)
+	game.event_posted.connect(post)
 	game.finance.monthly_expenses.connect(_monthly)
 	game.development.ready_to_release.connect(func(project: Dictionary) -> void:
 		post(tr("GAME_FINISHED_CAN_RELEASE").replace("GAME", project.name), 1, "projects"))

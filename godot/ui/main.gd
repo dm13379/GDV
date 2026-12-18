@@ -304,7 +304,11 @@ func _show_event() -> void:
 	if title.is_empty() and page.is_empty():
 		return
 	preferences.sound("popup_1")
-	if title == "Enter Studio Name":
+	if session.founder_retiring:
+		var column := _dialog(title)
+		_paragraph(column, session.popup_body)
+		_button(column, "CREATE_NEW_CHARACTER", _descendant)
+	elif title == "Enter Studio Name":
 		_name_prompt(tr("My studio"))
 	elif title == "Game Over":
 		var column := _dialog(title)
@@ -328,6 +332,13 @@ func _show_event() -> void:
 			voice.play()
 		for index in range(page.options.size()):
 			_button(column, page.options[index], _choose.bind(index))
+
+func _descendant() -> void:
+	_overlay(Callable())
+	var designer := preload("descendant.gd").new()
+	_cover(modal, designer)
+	designer.completed.connect(_clear_modal)
+	designer.bind(session)
 
 func _name_prompt(value: String) -> void:
 	_overlay(Callable())
