@@ -22,6 +22,7 @@ var _levels: Array[int] = []
 
 func reset(mode: String, ledger: Finance, initial_objects: Array = []) -> void:
 	finance = ledger
+	library.owned.clear()
 	var map_id := "story_mode" if mode == "freeplay" else mode
 	_load_prefabs(MAPS[map_id].DATA)
 	_map_id = map_id
@@ -58,6 +59,7 @@ func _load_prefabs(data: Dictionary) -> void:
 		reindex(level)
 		buildings.append(building)
 	weather.set_region(buildings, Vector2i(data.width, data.height))
+	library.bind(buildings, finance)
 	revision += 1
 
 
@@ -284,6 +286,7 @@ func snapshot() -> Dictionary:
 			levels.append({"tiles": level.tiles.duplicate(true), "objects": level.objects.duplicate(true)})
 		owned[index] = {"levels": levels, "expandable": building.expandable.duplicate()}
 	var state := {"map_id": _map_id, "owned": owned, "day": current_day, "weather": weather.snapshot()}
+	state.owned_books = library.owned.duplicate(true)
 	if _map_id.is_empty():
 		state.map_data = map_data.duplicate(true)
 	return state
@@ -291,6 +294,7 @@ func snapshot() -> Dictionary:
 
 func restore(data: Dictionary) -> void:
 	current_day = data.day
+	library.owned.assign(data.owned_books)
 	_load_prefabs(data.map_data.duplicate(true) if data.map_id == "" else MAPS[data.map_id].DATA)
 	weather.restore(data.weather)
 	_map_id = data.map_id
