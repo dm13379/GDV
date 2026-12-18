@@ -185,7 +185,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					timeline.name = "Timeline"
 					_cover(modal, timeline)
 					timeline.closed.connect(_close_panel)
-					timeline.bind(session, history)
+					timeline.bind(session)
 				elif not command.is_empty():
 					hud.command(command)
 
