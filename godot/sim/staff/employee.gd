@@ -1,5 +1,7 @@
 extends RefCounted
 
+signal level_gained
+
 const Recruitment = preload("res://sim/staff/recruitment.gd")
 const BOOSTS := {
 	"development": {"vision": 0.25, "intelligence": 0.25},
@@ -66,7 +68,7 @@ func setup(person_id: int, config: Dictionary) -> void:
 	desk = config.get("desk", -1)
 	funds = config.get("funds", 0)
 	age = config.get("age", 0)
-	retirement_age = config.get("retirement_age", 0)
+	retirement_age = config.get("retirement_age", 65)
 	traits.assign(config.get("traits", []))
 	female = config.get("female", false)
 	drive = config.get("drive", 100.0)
@@ -181,6 +183,28 @@ func increase_attribute(key: String) -> bool:
 func max_skill_level(_skill: String) -> int:
 	return 80 if role == "jackofalltrades" else 100
 
+func spend_points(rng: RandomNumberGenerator) -> void:
+	var order := BOOSTS.keys()
+	order.sort_custom(func(a: String, b: String) -> bool:
+		return Recruitment.modifier(role, a) > Recruitment.modifier(role, b))
+	while attribute_points > 0:
+		var choices: Array[String] = []
+		for skill: String in order:
+			var best := 0.0
+			for key: String in BOOSTS[skill]:
+				var boost: float = BOOSTS[skill][key]
+				if attributes[key] == 10 or boost < best:
+					continue
+				if boost > best:
+					best = boost
+					choices.clear()
+				choices.append(key)
+			if not choices.is_empty():
+				break
+		var target := "speed" if choices.is_empty() else choices[rng.randi_range(0, choices.size() - 1)]
+		if not increase_attribute(target):
+			break
+
 func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: String = "") -> void:
 	progress_skill(skill, amount, team_size, task_id)
 	if level == 10:
@@ -193,6 +217,7 @@ func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: S
 		experience -= required
 		level += 1
 		attribute_points += 1
+		level_gained.emit()
 	if level == 10:
 		experience = 0.0
 

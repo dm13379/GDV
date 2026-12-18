@@ -7,6 +7,7 @@ signal unpaid(id: int)
 signal offer_resolved(id: int, accepted: bool)
 signal activity_proposed(activity: String)
 signal activity_finished(result: Dictionary)
+signal retirement_notice(title: String, body: String)
 
 const Employee = preload("res://sim/staff/employee.gd")
 const Recruitment = preload("res://sim/staff/recruitment.gd")
@@ -28,6 +29,14 @@ var training: Dictionary = {}
 var positions: Dictionary = {}
 var paths: Dictionary = {}
 var salary_multiplier: float = 1.0
+var auto_practice := false
+var auto_spend := false:
+	set(enabled):
+		auto_spend = enabled
+		if enabled:
+			for person: Employee in employees.values():
+				person.spend_points(_rng)
+var _retire := true
 var _speed: Dictionary = {}
 var _days_left: Dictionary = {}
 var _last_paid: Dictionary = {}
@@ -41,6 +50,7 @@ var _seats: Array[Vector3i] = []
 func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictionary = {}) -> void:
 	bind_rng(rng)
 	salary_multiplier = multiplier
+	_retire = scenario.get("retire", true)
 	job_accept_chance = scenario.get("job_accept_chance", -1.0)
 	# New games create the visible roles' applicants before the studio owner.
 	for role: String in Recruitment.ROLES:
@@ -90,6 +100,7 @@ func employ(config: Dictionary) -> int:
 func _join(person: Employee) -> void:
 	var id := person.id
 	employees[id] = person
+	person.level_gained.connect(_level_up.bind(id))
 	if person.player:
 		founder = person
 	person.team = 1
@@ -102,6 +113,10 @@ func _join(person: Employee) -> void:
 		_find_desk(id)
 	dialogue.join(person, _day)
 	management.on_hired(self, id)
+
+func _level_up(id: int) -> void:
+	if auto_spend:
+		employees[id].spend_points(_rng)
 
 func hire(id: int) -> bool:
 	if not candidates.has(id) or offers.has(id):
@@ -121,6 +136,7 @@ func fire(id: int) -> bool:
 		return false
 	var amount := activities.remove_employee(id)
 	dialogue.remove(id)
+	employees[id].level_gained.disconnect(_level_up.bind(id))
 	management.on_left(id)
 	for index: Dictionary in [employees, absent, training, positions, paths, floors, _speed, _last_paid]:
 		index.erase(id)
@@ -382,7 +398,25 @@ func salaries(now: float = -1.0) -> Array[int]:
 		result.append(roundi(person.salary * fraction))
 	return result
 
-func on_month(rng: RandomNumberGenerator, unpaid_from: int = -1, now: float = -1.0, paid: bool = true) -> void:
+func on_week(development: RefCounted) -> void:
+	if not auto_practice:
+		return
+	var busy: Dictionary = {}
+	for project: Dictionary in development.games.values() + development.engines.projects.values():
+		for task: Dictionary in project.get("tasks", []):
+			if not task.complete and task.stage == project.stage and task.assignee != null:
+				busy[task.assignee] = true
+	for person: Employee in employees.values():
+		var id := person.id
+		if busy.has(id) or not can_research(id) or development.research.active.has(id) or development.testing.occupied(id):
+			continue
+		var skills: Array = [Recruitment.MAIN_SKILL[person.role]] if Recruitment.MAIN_SKILL.has(person.role) else Employee.BOOSTS.keys()
+		for skill: String in skills:
+			if person.skills[skill] < person.max_skill_level(skill):
+				practice(id, skill)
+				break
+
+func on_month(rng: RandomNumberGenerator, unpaid_from: int = -1, now: float = -1.0, paid: bool = true, auto_activity: bool = false) -> void:
 	if now < 0:
 		now = _day
 	if paid:
@@ -397,7 +431,13 @@ func on_month(rng: RandomNumberGenerator, unpaid_from: int = -1, now: float = -1
 				unpaid.emit(person.id)
 				break
 			index += 1
-	var proposal := activities.new_month(now, employees, rng)
+	if _retire:
+		for person: Employee in employees.values():
+			if not person.player and person.age + floori((now - person.hired) / 240.0) >= person.retirement_age:
+				var message := tr("%s has retired from team '%s'.") % [person.full_name, teams[person.team]]
+				fire(person.id)
+				retirement_notice.emit(tr("Employee retired"), message)
+	var proposal := activities.new_month(now, employees, rng, auto_activity)
 	if not proposal.is_empty():
 		activity_proposed.emit(proposal)
 
@@ -406,6 +446,7 @@ func snapshot() -> Dictionary:
 		"employees": {}, "candidates": {}, "offers": offers, "teams": teams, "absent": absent,
 		"floors": floors, "job_accept_chance": job_accept_chance,
 		"dialogue": dialogue.snapshot(), "management": management.snapshot(),
+		"retire": _retire, "auto_practice": auto_practice, "auto_spend": auto_spend,
 		"training": training, "positions": positions, "paths": paths, "speed": _speed,
 		"days_left": _days_left, "last_paid": _last_paid, "day": _day, "next_id": _next_id,
 		"next_team": _next_team, "salary_multiplier": salary_multiplier,
@@ -421,10 +462,14 @@ func restore(data: Dictionary) -> void:
 	var state := data.duplicate(true)
 	employees.clear()
 	candidates.clear()
+	_retire = state.retire
+	auto_practice = state.auto_practice
+	auto_spend = state.auto_spend
 	for id: int in state.employees:
 		var person := Employee.new()
 		person.restore(state.employees[id])
 		employees[id] = person
+		person.level_gained.connect(_level_up.bind(id))
 		if person.player:
 			founder = person
 	for id: int in state.candidates:
