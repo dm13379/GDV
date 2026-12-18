@@ -17,6 +17,7 @@ const anchor = "assert(timeline:getMonth()==3)"
 if (main.split(anchor).length !== 2) throw Error("找不到唯一的第三月检查点")
 const extension = read(join(import.meta.dirname, "extend.lua"))
 const platformProbe = read(join(import.meta.dirname, "platform.lua"))
+const trendProbe = read(join(import.meta.dirname, "trends.lua"))
 const inputProbe = read(join(import.meta.dirname, "platform-input.lua"))
 const bribeProbe = read(join(import.meta.dirname, "bribes.lua"))
 const projectProbe = projects ? read(join(import.meta.dirname, "rival-projects.lua")) : ""
@@ -89,13 +90,14 @@ try {
   writeFileSync(join(project, "main.lua"), main
     .replace("mode:begin()", () => [inputProbe, bribeProbe, projectProbe].filter(Boolean)
       .map(probe => 'do\n' + probe + '\nend\n').join("") + '    mode:begin()')
-    .replace('record("world",', () => 'do\n' + platformProbe + '\nend\n    record("world",')
+    .replace('record("world",', () => 'do\n' + platformProbe + '\nend\ndo\n' + trendProbe + '\nend\n    record("world",')
     .replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
   writeFileSync(join(project, "conf.lua"), conf)
   for (const name of ["save", "reload"]) cpSync(join(probes, name + ".lua"), join(project, name + "_probe.lua"))
   const traces = { trace: run("project"), restart: run("restart") }
   const rowsFrom = suffix => read(platformLog + suffix).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
   traces.platform = rowsFrom("")
+  traces.trends = read(join(scratch, "project.txt.trends")).trimEnd().split(/\r?\n/).map(line => line.split("|").map(Number))
   if (projects) traces["rival-projects"] = rowsFrom(".projects")
   traces["platform-input"] = rowsFrom(".input").map(([time, rating, theme, genre, ...ids]) => [time, rating, theme, genre, ids])
   traces["platform-daily"] = rowsFrom(".daily")

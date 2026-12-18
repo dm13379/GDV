@@ -12,10 +12,32 @@ local function snapshot(company, game, kind)
     local day, id, uid = timeline:getTime(), company:getID(), game:getUniqueID()
     emit(kind, day, id, uid, game:getStage(), game:getScale(), game:getTotalFinishedWork(),
         game:getTotalRequiredWork(), game:isDone(), table.concat(game:getTargetPlatforms(), ","))
+    for _, employee in ipairs(company:getEmployees()) do
+        emit("role", day, id, uid, employee:getUniqueID(), employee:getRole())
+    end
     for index, stage in ipairs(game:getCurrentStages()) do
         for _, work in ipairs(stage:getTasks()) do
             emit("task", day, id, uid, index, work:getTaskType(), work:getFinishedWork(), work:getRequiredWork())
         end
+    end
+    assert(log:flush())
+end
+
+local newDay = rivalGameCompany.handleNewDay
+function rivalGameCompany:handleNewDay(...)
+    newDay(self, ...)
+    local game = self:getCurrentProject()
+    if not game then return end
+    local day, id, uid = timeline:getTime(), self:getID(), game:getUniqueID()
+    emit("daily", day, id, uid, #self.activeEmployees, game:getTotalFinishedWork())
+    for _, employee in ipairs(self.activeEmployees) do
+        local work = employee:getTask()
+        local field = work and work.workField
+        emit("active", day, id, uid, employee:getUniqueID(), employee:getRole(),
+            work and work:getTaskType(), work and work.finishedWork, field,
+            field and employee:getSkillLevel(field), work and work.progressValue,
+            work and work.progressTime, work and employee.familiarity[work.familiarityID],
+            work and work.progressDelay)
     end
     assert(log:flush())
 end
