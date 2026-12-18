@@ -70,6 +70,12 @@ func _run() -> void:
 		session.market.platforms.daily_observed.connect(_observe_platform)
 		errors.append_array(Comparison.compare(expected, rows))
 		rows.clear()
+	else:
+		var restored := loaded.market.platforms
+		for id: String in restored.active:
+			var item: Dictionary = restored.active[id]
+			_observe_platform(restored.elapsed, id, restored.catalog[id].defaultAttractiveness + item.game_appeal,
+					item.appeal, item.attractiveness, item.users)
 	_continue_year()
 	var platforms := session.market.platforms
 	if not platforms.advertisement_mismatch.is_empty():
