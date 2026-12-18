@@ -1,0 +1,47 @@
+reference	timeline.EVENTS.NEW_MONTH	editable/game/activities/activities.lua:62	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/catchable_event_setup.lua:6	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/catchable_event_setup.lua:16	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/catchable_event_setup.lua:29	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/catchable_event_setup.lua:41	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/catchable_event_setup.lua:49	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/catchable_event_setup.lua:65	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/contract_work/contract_work.lua:23	contractWork.OFFER_WORK_EVENT = timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/contract_work/contractor.lua:299	elseif event == timeline.EVENTS.NEW_MONTH then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/developer/developer.lua:1557	events:addFunctionReceiver(self, developer.handleNewMonth, timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	editable/game/developer/developer.lua:1569	events:removeFunctionReceiver(self, timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/engine/engine_licensing.lua:31	engineLicensing.NEW_ENGINE_ON_EVENT = timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/game/project.lua:1502	elseif event == timeline.EVENTS.NEW_MONTH then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/game_awards/game_awards.lua:30	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	editable/game/game_awards/game_awards.lua:1507	if event == timeline.EVENTS.NEW_MONTH and timeline:getYear() >= gameAwards.AVAILABILITY_YEAR then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/game_conventions/game_conventions.lua:186	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	editable/game/game_conventions/game_conventions.lua:1651	if event == timeline.EVENTS.NEW_MONTH then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/gametypes/freeplay.lua:222	if event == timeline.EVENTS.NEW_MONTH and self.playerCharacter:getAge() >= self.playerCharacterFinishAge then
+reference	timeline.EVENTS.NEW_MONTH	project/game/gui/game_awards/upcoming_game_awards_display.lua:7	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/gui/game_awards/upcoming_game_awards_display.lua:43	elseif event == timeline.EVENTS.NEW_MONTH and gameAwards:shouldDestroyUpcomingDisplay() then
+reference	timeline.EVENTS.NEW_MONTH	project/game/gui/mmo_subs_display_frame.lua:18	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/gui/mmo_subs_display_frame.lua:37	elseif event == timeline.EVENTS.NEW_MONTH then
+reference	studio.EVENTS.CHANGED_LOAN	project/game/gui/monthly_cost_popup/loan_display.lua:6	studio.EVENTS.CHANGED_LOAN
+reference	timeline.EVENTS.NEW_MONTH	project/game/gui/platform_creation/platform_sales_display_frame.lua:10	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/gui/platform_creation/platform_sales_display_frame.lua:20	elseif event == timeline.EVENTS.NEW_MONTH then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/logic_pieces/mmo_subscriptions_logic_piece.lua:8	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	editable/game/logic_pieces/mmo_subscriptions_logic_piece.lua:1458	elseif event == timeline.EVENTS.NEW_MONTH then
+reference	studio.EVENTS.CHANGED_LOAN	editable/game/objectives/scenarios/dev_commentary.lua:382	event = studio.EVENTS.CHANGED_LOAN
+reference	timeline.EVENTS.NEW_MONTH	project/game/platform/platform.lua:81	events:addFunctionReceiver(self, self.handleNewMonth, timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/platform/platform.lua:87	events:removeFunctionReceiver(self, timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/platform/platform_manufacturer.lua:10	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/platform/platform_manufacturer.lua:155	elseif event == timeline.EVENTS.NEW_MONTH and self.evaluatePlayerBonus then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/platform/platform_parts.lua:274	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/platform/platform_share.lua:399	if event == timeline.EVENTS.NEW_MONTH then
+reference	timeline.EVENTS.NEW_MONTH	editable/game/random_events/employees.lua:70	ownGoals.eventRequirement = timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/review/reviewer.lua:26	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/rival_game_companies/rival_game_companies.lua:362	events:addFunctionReceiver(self, rivalGameCompanies.handleNewMonth, timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/rival_game_companies/rival_game_companies.lua:367	events:removeFunctionReceiver(self, timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/rival_game_companies/rival_game_company.lua:1203	elseif event == timeline.EVENTS.NEW_MONTH then
+emission	studio.EVENTS.CHANGED_LOAN	project/game/studio/studio.lua:583	events:fire(studio.EVENTS.CHANGED_LOAN, change)
+reference	studio.EVENTS.CHANGED_LOAN	project/game/studio/studio.lua:583	events:fire(studio.EVENTS.CHANGED_LOAN, change)
+reference	timeline.EVENTS.NEW_MONTH	project/game/studio/studio.lua:3388	elseif event == timeline.EVENTS.NEW_MONTH then
+emission	timeline.EVENTS.NEW_MONTH	project/game/timeline.lua:160	events:fire(timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/timeline.lua:160	events:fire(timeline.EVENTS.NEW_MONTH)
+reference	timeline.EVENTS.NEW_MONTH	project/game/trends.lua:27	timeline.EVENTS.NEW_MONTH
+reference	timeline.EVENTS.NEW_MONTH	project/game/yearly_goal/have_n_employees.lua:27	timeline.EVENTS.NEW_MONTH,
+reference	timeline.EVENTS.NEW_MONTH	project/game/yearly_goal/have_n_employees.lua:55	if event == timeline.EVENTS.NEW_MONTH then

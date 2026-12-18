@@ -1,0 +1,40 @@
+本次轨迹保存在 C:\Users\Administrator\orca\workspaces\GDV\prowfish\.godot-tools\replays\run-TNBnpm
+[actual/save] exit=1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+媒体曝光第 14 行，日 100.000000000014，公司 rival_company_2，project 预期 true，实际 false，抽样 <null>
+媒体曝光第 28 行，日 200.012499999955，公司 rival_company_1，project 预期 true，实际 false，抽样 13.2952033855316
+媒体曝光第 28 行，日 200.012499999955，公司 rival_company_1，reviewer_id 预期 reviewer_4，实际 ，抽样 13.2952033855316
+媒体检查第 28 行，预期 200.012499999955 ["reviewer_index", "roll"]，实际 200.012499999955 []
+媒体曝光第 32 行，日 220.012499999937，公司 rival_company_2，project 预期 true，实际 false，抽样 <null>
+trace[388] 字段 3，前一条 ["platform-day",95.00000000001305,"mintmendo_platform_1",150.0,86.0,236.0,31021.0]，预期 ["platform-day",96.00000000001326,"pc",100.0,152.0,252.0,99313.0]，实测 ["platform-day",96.00000000001326,"pc",116.83888619070426,152.0,268.8388861907043,99313]
+platform-day[384] 字段 3，前一条 ["platform-day",95.00000000001305,"mintmendo_platform_1",150.0,86.0,236.0,31021.0]，预期 ["platform-day",96.00000000001326,"pc",100.0,152.0,252.0,99313.0]，实测 ["platform-day",96.00000000001326,"pc",116.83888619070426,152.0,268.8388861907043,99313]
+REPLAY_DONE save 662 rows, 7 differences
+[actual/restart] exit=1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+媒体曝光第 14 行，日 100.000000000014，公司 rival_company_2，project 预期 true，实际 false，抽样 <null>
+媒体曝光第 28 行，日 200.012499999955，公司 rival_company_1，project 预期 true，实际 false，抽样 13.2952033855316
+媒体曝光第 28 行，日 200.012499999955，公司 rival_company_1，reviewer_id 预期 reviewer_4，实际 ，抽样 13.2952033855316
+媒体检查第 28 行，预期 200.012499999955 ["reviewer_index", "roll"]，实际 200.012499999955 []
+媒体曝光第 32 行，日 220.012499999937，公司 rival_company_2，project 预期 true，实际 false，抽样 <null>
+REPLAY_DONE restart 640 rows, 5 differences
+[control/save] exit=1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+媒体曝光第 14 行，日 100.000000000014，公司 rival_company_2，project 预期 true，实际 false，抽样 <null>
+媒体曝光第 28 行，日 200.012499999955，公司 rival_company_1，project 预期 true，实际 false，抽样 13.2952033855316
+媒体曝光第 28 行，日 200.012499999955，公司 rival_company_1，reviewer_id 预期 reviewer_4，实际 ，抽样 13.2952033855316
+媒体检查第 28 行，预期 200.012499999955 ["reviewer_index", "roll"]，实际 200.012499999955 []
+媒体曝光第 32 行，日 220.012499999937，公司 rival_company_2，project 预期 true，实际 false，抽样 <null>
+trace[24] 字段 2，前一条 ["month",1.0,458300.0,0.0,50000.0]，预期 ["month",2.0,457966.6666666667,0.0,-333.3333333333333]，实测 ["month",2,457633.3333333333,0.0,-666.6666666666661]
+month[1] 字段 2，前一条 ["month",1.0,458300.0,0.0,50000.0]，预期 ["month",2.0,457966.6666666667,0.0,-333.3333333333333]，实测 ["month",2,457633.3333333333,0.0,-666.6666666666661]
+end[0] 字段 2，预期 ["end",42.512500000001104,457966.6666666667,50000.0,3.0]，实测 ["end",42.512500000001104,457633.3333333333,50000,3]
+speed[0] 字段 7，预期 ["speed",1.0,0.0,0.0,false,42.512500000001104,56.6833333333314,457966.6666666667]，实测 ["speed",1,0,0,false,42.512500000001104,56.6833333333314,457633.3333333333]
+boundary[0] 字段 8，预期 ["boundary",12.0,"NEW_DAY",43.000000000001215,4.0,1.0,3.0,1988.0,457966.6666666667]，实测 ["boundary",12,"NEW_DAY",43.000000000001215,4,1,3,1988,457633.3333333333]
+year[0] 字段 4，预期 ["year",3165.0,1989.0,240.01249999991865,454633.33333333355,50000.0]，实测 ["year",3165,1989,240.01249999991865,450966.66666666645,50000]
+purchase[0] 字段 5，预期 ["purchase","workplace",60.0,36.0,1.0,454233.33333333355]，实测 ["purchase","workplace",60,36,1,450566.66666666645]
+trace[388] 字段 3，前一条 ["platform-day",95.00000000001305,"mintmendo_platform_1",150.0,86.0,236.0,31021.0]，预期 ["platform-day",96.00000000001326,"pc",100.0,152.0,252.0,99313.0]，实测 ["platform-day",96.00000000001326,"pc",116.83888619070426,152.0,268.8388861907043,99313]
+platform-day[384] 字段 3，前一条 ["platform-day",95.00000000001305,"mintmendo_platform_1",150.0,86.0,236.0,31021.0]，预期 ["platform-day",96.00000000001326,"pc",100.0,152.0,252.0,99313.0]，实测 ["platform-day",96.00000000001326,"pc",116.83888619070426,152.0,268.8388861907043,99313]
+REPLAY_DONE save 662 rows, 14 differences
+贷款利率翻倍后新增 month[1] 差异。
