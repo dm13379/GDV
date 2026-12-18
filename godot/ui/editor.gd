@@ -26,6 +26,7 @@ var map_values: Array = [{}, {}, {}, {}, {}]
 var office_values: Array = [{}, {}, {}, {}, {}]
 var prefab_mode := false
 var mode := OptionButton.new()
+var tabs := HBoxContainer.new()
 var brush := OptionButton.new()
 var document := OptionButton.new()
 var title := LineEdit.new()
@@ -95,6 +96,18 @@ func _ready() -> void:
 		box.value = 100
 		dimensions.add_child(box)
 	_button("New", _new)
+	add_child(tabs)
+	tabs.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	tabs.position = Vector2(size.x/2 - 132,20)
+	tabs.add_theme_constant_override("separation",5)
+	for i in 5:
+		var tab := Button.new()
+		tab.custom_minimum_size = Vector2(48,48)
+		tab.expand_icon = true
+		tab.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tab.toggle_mode = true
+		tab.pressed.connect(_select.bind(i))
+		tabs.add_child(tab)
 	tools.add_child(mode)
 	mode.item_selected.connect(_select)
 	tools.add_child(brush)
@@ -118,6 +131,15 @@ func _switch(index: int) -> void:
 	mode.clear()
 	for label: String in (OFFICE_MODES if prefab_mode else MAP_MODES):
 		mode.add_item(tr(label))
+	var icons := [Rect2(649,135,41,41), Rect2(556,363,37,37), Rect2(509,191,44,44), Rect2(293,256,50,50)]
+	var order := [0,1,3,0,2] if prefab_mode else [0,1,0,2,3]
+	for i in 5:
+		var tab := tabs.get_child(i) as Button
+		var icon := AtlasTexture.new()
+		icon.atlas = preload("res://assets/ui_icons.png")
+		icon.region = icons[order[i]]
+		tab.icon = icon
+		tab.tooltip_text = mode.get_item_text(i)
 	_list()
 	_load_selected()
 	_select(0)
@@ -178,6 +200,9 @@ func _new() -> void:
 	_center()
 
 func _center() -> void:
+	for house: Dictionary in data.prefabs:
+		house.get_or_add("level",1)
+		house.get_or_add("playerOwned",false)
 	selection = Rect2i()
 	moving = false
 	view.focus_cell = Vector2(data.width, data.height) / 2
@@ -191,6 +216,10 @@ func _process(_delta: float) -> void:
 
 func _select(index: int) -> void:
 	mode.select(index)
+	view.editing_roof = prefab_mode and index >= 3
+	view.queue_redraw()
+	for i in 5:
+		(tabs.get_child(i) as Button).set_pressed_no_signal(i == index)
 	brush.clear()
 	values = (office_values if prefab_mode else map_values)[index].keys()
 	values.sort()
@@ -276,7 +305,10 @@ func _paint(cell: Vector2i, erase: bool) -> void:
 		if erase and index in [1,2,4] and not Input.is_key_pressed(KEY_DELETE):
 			_rotate()
 			return
-		Prefab.paint(data.prefabs[0], index, cell, value, turn, erase)
+		if index == 4:
+			Prefab.roof_object(data.prefabs[0], _pixel(), str(value), turn, erase)
+		else:
+			Prefab.paint(data.prefabs[0], index, cell, value, turn, erase)
 	elif index == 0:
 		for y in range(brush_size.y):
 			for x in range(brush_size.x):
@@ -298,6 +330,7 @@ func _paint(cell: Vector2i, erase: bool) -> void:
 					return
 			for field: String in ["playerOwned","reserved","rivalOwner","residential"]:
 				house.erase(field)
+			house.playerOwned = false
 			data.prefabs.append(house)
 	elif index in [3,4]:
 		var objects: Array = data.decorationEntities if index == 3 else data.decorationObjects
@@ -308,8 +341,12 @@ func _paint(cell: Vector2i, erase: bool) -> void:
 					objects.erase(obj)
 					break
 		else:
-			objects.append({"x":cell.x*scale_factor,"y":cell.y*scale_factor,"class":value,"rotation":1<<turn})
+			var point := _pixel() if index == 3 else cell
+			objects.append({"x":point.x,"y":point.y,"class":value,"rotation":1<<turn})
 	dirty = true
+
+func _pixel() -> Vector2i:
+	return Vector2i((view.get_local_mouse_position()-view.size*0.5)/view.zoom + view.focus_cell*48)
 
 func _save() -> void:
 	var filename := title.text.strip_edges()
@@ -419,7 +456,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			add_child(dialog)
 			dialog.confirmed.connect(func() -> void:
 				house.erase("reserved")
-				house.erase("playerOwned")
+				house.playerOwned = false
 				house.erase("rivalOwner")
 				if not rival.text.strip_edges().is_empty():
 					house.rivalOwner = rival.text.strip_edges()
@@ -434,6 +471,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			var enable: bool = not bool(house.get(field,false))
 			for key: String in ["reserved","playerOwned","rivalOwner","residential"]:
 				house.erase(key)
+			house.playerOwned = false
 			if enable:
 				house[field] = true
 			status.text = "%s: %s" % [field,enable]
@@ -474,17 +512,31 @@ func _trees(count: int, random_seed: int) -> void:
 		else:
 			blocked[Vector2i(obj.x,obj.y)] = true
 	var candidates: Array[Vector2i] = []
-	for y in range(1,data.height+1):
-		for x in range(1,data.width+1):
+	for y in range(1,data.height):
+		for x in range(1,data.width):
 			var cell := Vector2i(x,y)
-			if not blocked.has(cell) and data.tiles.get(_key(cell),data.baseTileType) == data.baseTileType:
+			if data.tiles.get(_key(cell),data.baseTileType) == 5:
 				candidates.append(cell)
-	var amount := mini(count,candidates.size())
-	for i in amount:
+	var amount := 0
+	while amount < count and not candidates.is_empty():
 		var index := rng.randi_range(0,candidates.size()-1)
 		var point := candidates[index]
 		candidates[index] = candidates.back()
 		candidates.pop_back()
+		if not _tree_fits(point,blocked):
+			continue
+		for y in 3:
+			for x in 3:
+				blocked[point + Vector2i(x,y)] = true
 		data.decorationObjects.append({"class":"tree_decoration","x":point.x,"y":point.y,"rotation":1})
-	status.text = "%s: %d / %d" % [tr("Trees"),amount,count]
+		amount += 1
+	status.text = tr("Placed X trees. Leftover (not enough space for): Y trees").replace("X",str(amount)).replace("Y",str(count-amount))
 	dirty = true
+
+func _tree_fits(point: Vector2i, blocked: Dictionary) -> bool:
+	for y in 3:
+		for x in 3:
+			var cell := point + Vector2i(x,y)
+			if not _inside(cell) or blocked.has(cell) or data.tiles.get(_key(cell),data.baseTileType) != 5:
+				return false
+	return true
