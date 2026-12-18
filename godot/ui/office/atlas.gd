@@ -585,4 +585,12 @@ const REGIONS := {
 	"employee_f_work_torso7": [preload("res://ui/office/worker.png"), Rect2(282, 215, 28, 25)],
 	"employee_f_work_torso8": [preload("res://ui/office/worker.png"), Rect2(371, 130, 28, 25)],
 	"employee_f_work_torso9": [preload("res://ui/office/worker.png"), Rect2(312, 207, 28, 25)],
+	"rain_droplet": [preload("res://ui/office/environmental.png"), Rect2(63, 0, 2, 32)],
+	"rain_droplet_2": [preload("res://ui/office/environmental.png"), Rect2(50, 0, 12, 72)],
+	"rainsplash_1": [preload("res://ui/office/environmental.png"), Rect2(0, 0, 24, 24)],
+	"rainsplash_2": [preload("res://ui/office/environmental.png"), Rect2(25, 0, 24, 24)],
+	"rainsplash_3": [preload("res://ui/office/environmental.png"), Rect2(0, 25, 24, 24)],
+	"rainsplash_4": [preload("res://ui/office/environmental.png"), Rect2(25, 25, 24, 24)],
+	"rainsplash_5": [preload("res://ui/office/environmental.png"), Rect2(0, 50, 24, 24)],
+	"rainsplash_6": [preload("res://ui/office/environmental.png"), Rect2(25, 50, 24, 24)],
 }

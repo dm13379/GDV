@@ -3,6 +3,8 @@ extends Control
 const Session = preload("res://sim/session.gd")
 const Catalog = preload("res://sim/office/catalog.gd")
 const Atlas = preload("res://ui/office/atlas.gd")
+const FloorVariants = preload("res://ui/office/floor_variants.gd")
+const Avatar = preload("res://ui/office/avatar.gd")
 const TILE := 48.0
 const SIDES := [1, 2, 4, 8]
 const DIRECTIONS := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
@@ -10,6 +12,12 @@ const COMPUTER_OFFSETS := [Vector2(-4, 6), Vector2(-7, 2), Vector2(-10, 0), Vect
 
 var session: Session
 var editing_map := false
+var editing_roof := false
+var rain := preload("res://ui/office/rain.gd").new()
+var sunlight := Color.WHITE
+var illumination := Color.WHITE
+var last_frame := -1
+var light_grid: Dictionary[Vector2i, Color] = {}
 var floor_number := 1
 var focus_cell := Vector2.ZERO
 var zoom := 1.0
@@ -27,6 +35,7 @@ var previous_positions: Dictionary = {}
 
 func bind(value: Session) -> void:
 	session = value
+	rain.bind(self, session.office.weather)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip_contents = true
 	floor_number = 1
@@ -53,9 +62,19 @@ func _center_on(building: Dictionary) -> void:
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not session:
 		return
+	var weather := session.office.weather
+	var clock := session.clock
+	var lit := Color.WHITE if editing_map else weather.sunlight(clock.time)
+	var frame := int(clock.time * 20)
+	if not editing_map:
+		rain.advance(0 if clock.paused else delta * clock.speed, size, zoom)
+	if sunlight.to_rgba32() != lit.to_rgba32() or weather.intensity > 0 or (frame != last_frame and not session.staff.employees.is_empty()):
+		sunlight = lit
+		last_frame = frame
+		queue_redraw()
 	if revision != session.office.revision or previous_positions != session.staff.positions:
 		revision = session.office.revision
 		previous_positions = session.staff.positions.duplicate()
@@ -74,7 +93,7 @@ func _sprite(key: String, center: Vector2, angle := 0.0, scale_factor := Vector2
 	var region: Array = Atlas.REGIONS[key]
 	var src: Rect2 = region[1]
 	draw_set_transform(center.round(), angle, scale_factor * zoom)
-	draw_texture_rect_region(region[0], Rect2(-src.size * 0.5, src.size), src, color)
+	draw_texture_rect_region(region[0], Rect2(-src.size * 0.5, src.size), src, color * illumination)
 
 
 func _tile(id: int, center: Vector2) -> void:
@@ -82,8 +101,16 @@ func _tile(id: int, center: Vector2) -> void:
 		return
 	var spec: Dictionary = Catalog.FLOORS[id]
 	var quad: String = spec.quad
+	var angle := 0.0
+	if FloorVariants.VARIANTS.has(id):
+		var variants: Array = FloorVariants.VARIANTS[id]
+		var roll := hash([cell_at(center), id, session.office.weather.rng.seed])
+		if not variants[0].is_empty():
+			quad = variants[0][roll % variants[0].size()]
+		if not variants[1].is_empty():
+			angle = deg_to_rad(variants[1][(roll >> 8) % variants[1].size()])
 	var src: Rect2 = Atlas.REGIONS[quad][1]
-	_sprite(quad, center, deg_to_rad(spec.get("addRotation", 0)), Vector2.ONE * TILE / src.size)
+	_sprite(quad, center, angle, Vector2.ONE * TILE / src.size)
 
 
 func _walls(walls: Array, center: Vector2) -> void:
@@ -121,13 +148,16 @@ func _object(item: Dictionary, pixel := false, tint := Color.WHITE) -> void:
 		return
 	var offset := Vector2(sin(angle) * spec.get("xDirectionalOffset", 0), cos(angle) * spec.get("yDirectionalOffset", 0))
 	var factor := Vector2(spec.get("scaleX", 1), spec.get("scaleY", 1))
-	_sprite(spec.quad, at + offset * zoom, angle + deg_to_rad(spec.get("addRotation", 0)), factor, tint)
+	var key: String = "object_staircase_down" if item.get("upper", false) else spec.quad
+	_sprite(key, at + offset * zoom, angle + deg_to_rad(spec.get("addRotation", 0)), factor, tint)
 
 
 func _draw() -> void:
 	if not session:
 		return
 	var data: Dictionary = session.office.map_data
+	light_grid.clear()
+	illumination = sunlight
 	var first := cell_at(Vector2.ZERO) - Vector2i.ONE
 	var last := cell_at(size) + Vector2i.ONE
 	var visible_cells := Rect2i(first, last - first + Vector2i.ONE)
@@ -138,13 +168,19 @@ func _draw() -> void:
 	for obj: Dictionary in data.decorationObjects:
 		_object(obj)
 	for building: Dictionary in session.office.buildings:
-		var roof := not building.owned and not editing_map
+		var roof := editing_roof or (not building.owned and not editing_map)
+		illumination = sunlight
 		var levels: Array = building.levels
 		var level: Dictionary = levels[mini(floor_number, levels.size()) - 1]
 		var tiles: Dictionary = level.tiles
 		for cell: Vector2i in tiles:
 			if visible_cells.has_point(cell):
 				var tile: Dictionary = tiles[cell]
+				if not roof:
+					var light := 110.0 / 255 if panel.visible else minf(sunlight.v, 30.0 / 255)
+					light = maxf(light, level.brightness.get(cell, 0.0))
+					illumination = Color.WHITE if editing_map else Color(light, light, light)
+					light_grid[cell] = illumination
 				_tile(tile.roof if roof else tile.id, screen_at(Vector2(cell) + Vector2.ONE * 0.5))
 		if roof:
 			for obj: Dictionary in building.roofObjects:
@@ -152,13 +188,19 @@ func _draw() -> void:
 			continue
 		for cell: Vector2i in tiles:
 			if visible_cells.has_point(cell):
+				illumination = light_grid[cell]
 				_walls(tiles[cell].walls, screen_at(Vector2(cell) + Vector2.ONE * 0.5))
 		for obj: Dictionary in level.objects:
+			illumination = light_grid.get(Vector2i(obj.x, obj.y), sunlight)
 			var tint := Color.WHITE if obj.get("valid", true) else Color(1, 0.4, 0.4)
 			_object(obj, false, tint)
+	illumination = sunlight
 	for obj: Dictionary in data.decorationEntities:
 		_object(obj, true)
-	_draw_staff()
+	illumination = Color.WHITE
+	Avatar.draw(self, session, floor_number)
+	if not editing_map:
+		rain.draw(self)
 	draw_set_transform(Vector2.ZERO)
 	if panel.visible and selection != null:
 		var box := Rect2(screen_at(cursor), Vector2.ONE * TILE * zoom)
@@ -171,22 +213,8 @@ func _draw() -> void:
 			var edge := box.get_center() + normal
 			draw_line(edge - normal.orthogonal(), edge + normal.orthogonal(), Color.YELLOW, 4)
 
-func _draw_staff() -> void:
-	if floor_number != 1:
-		return
-	var seats: Array[Vector2i] = session.office.workstations()
-	for id: int in previous_positions:
-		var position_cell: Vector2 = previous_positions[id]
-		var at := screen_at(position_cell + Vector2.ONE * 0.5)
-		var desk: int = session.staff.employees[id].desk
-		var seated := desk >= 0 and desk < seats.size() and Vector2(seats[desk]) == position_cell
-		var frame := int(position_cell.length() * 10) % 10 + 1
-		var colors := [Color.SADDLE_BROWN, Color.DARK_BLUE, Color.STEEL_BLUE, Color.BISQUE, Color.BISQUE, Color.SADDLE_BROWN]
-		var parts := ["shoes", "legs", "torso", "hands", "head", "hair"]
-		var offsets := [-6, -2, 0, -11, 0, 1]
-		for i in parts.size():
-			var key := "employee_sit_%s" % parts[i] if seated else "employee_walk_%s_%d" % [parts[i], frame]
-			_sprite(key, at + Vector2.DOWN * offsets[i] * zoom, 0, Vector2.ONE, colors[i])
+func outside(at: Vector2) -> bool:
+	return not light_grid.has(cell_at(at))
 
 
 func _button(parent: Control, title: String, action: Callable) -> void:
@@ -373,3 +401,4 @@ func _get_tooltip(at_position: Vector2) -> String:
 				lines.append(tr(issue))
 			return "\n".join(lines)
 	return ""
+
