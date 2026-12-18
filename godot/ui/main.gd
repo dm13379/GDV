@@ -13,12 +13,14 @@ const PANELS := {
 }
 
 var preferences := Preferences.new()
+var history := preload("save_history.gd").new()
 var session: Session
 var world: Control
 var office: Office
 var modal: Control
 var dismiss: Callable
 var last_speed := 1
+var save_preview: Image
 
 func _ready() -> void:
 	preload("localization.gd").install()
@@ -79,20 +81,29 @@ func _load(path: String = "user://studio.save") -> void:
 		_notice(tr("Load game"), error_string(result))
 	else:
 		_enter(game)
+		history.loaded(path)
 
 func _enter(game: Session) -> void:
 	session = game
 	last_speed = maxi(1, game.clock.speed)
 	preferences.switch(true)
 	_replace(Control.new())
+	world.name = "World"
 	office = Office.new()
+	office.name = "Office"
 	_cover(world, office)
 	office.bind(game)
 	var hud := Hud.new()
+	hud.name = "HUD"
 	_cover(world, hud)
-	hud.bind(game)
+	hud.bind(game, office)
 	hud.action.connect(_action)
 	hud.speed_requested.connect(_speed)
+	var guidance := preload("tutorial_guidance.gd").new()
+	_cover(world, guidance)
+	guidance.bind(game.campaign.objectives, self)
+	history.enabled = preferences.config.get_value("game", "snapshots", true)
+	history.bind(game, self)
 	_show_event()
 
 func _process(delta: float) -> void:
@@ -150,6 +161,7 @@ func _overlay(close: Callable) -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0.026, 0.045, 0.074, 0.68)
 	modal = shade
+	modal.name = "Modal"
 	dismiss = close
 	_cover(self, modal)
 
@@ -200,80 +212,140 @@ func _show_event() -> void:
 	if title.is_empty() and page.is_empty():
 		return
 	preferences.sound("popup_1")
-	if not title.is_empty():
+	if title == "Enter Studio Name":
+		_name_prompt(tr("My studio"))
+	elif title == "Game Over":
 		var column := _dialog(title)
 		_paragraph(column, session.popup_body)
-		if title == "Enter Studio Name":
-			var edit := LineEdit.new()
-			column.add_child(edit)
-			var submit := func() -> void:
-				if session.name_studio(edit.text):
-					_clear_modal()
-				else:
-					edit.grab_focus()
-			edit.text_submitted.connect(func(_value: String) -> void: submit.call())
-			_button(column, "OK", submit)
-			edit.grab_focus()
-		else:
-			_button(column, "OK", func() -> void:
-				session.confirm_popup()
-				_clear_modal())
+		_button(column, "Load game", _load)
+		_button(column, "Main menu", _main_menu)
+	elif not title.is_empty():
+		var column := _dialog(title)
+		_paragraph(column, session.popup_body)
+		_button(column, "OK", func() -> void:
+			session.confirm_popup()
+			_clear_modal())
 	else:
 		var column := _dialog(page.title)
 		_paragraph(column, page.text)
+		if not str(page.get("sound", "")).is_empty():
+			var voice := AudioStreamPlayer.new()
+			voice.stream = load(page.sound)
+			column.add_child(voice)
+			voice.play()
 		for index in range(page.options.size()):
 			_button(column, page.options[index], _choose.bind(index))
+
+func _name_prompt(value: String) -> void:
+	_overlay(Callable())
+	var frame := Panel.new()
+	modal.add_child(frame)
+	frame.size = Vector2(380, 105)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	var heading := Label.new()
+	heading.text = "Enter Studio Name"
+	heading.position = Vector2(10, 4)
+	heading.add_theme_font_size_override("font_size", 20)
+	frame.add_child(heading)
+	var edit := LineEdit.new()
+	edit.placeholder_text = "Enter Studio Name"
+	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edit.max_length = 25
+	edit.text = value
+	edit.position = Vector2(5, 35)
+	edit.size = Vector2(370, 30)
+	frame.add_child(edit)
+	var confirm := Button.new()
+	confirm.text = "Confirm studio name"
+	confirm.position = Vector2(5, 70)
+	confirm.size = Vector2(370, 30)
+	confirm.add_theme_font_size_override("font_size", 20)
+	for state: String in ["normal", "pressed", "hover"]:
+		var style: StyleBoxFlat = theme.get_stylebox(state, "Button").duplicate()
+		style.set_content_margin_all(2)
+		confirm.add_theme_stylebox_override(state, style)
+	frame.add_child(confirm)
+	confirm.pressed.connect(func() -> void: _confirm_name(edit.text))
+	edit.text_submitted.connect(_confirm_name)
+	edit.grab_focus()
+	edit.select_all()
+
+func _confirm_name(value: String) -> void:
+	if value.strip_edges().is_empty():
+		return
+	var back := _name_prompt.bind(value)
+	var column := _dialog("Confirm Studio Name", back)
+	column.custom_minimum_size.x = 486
+	_paragraph(column, tr("CONFIRM_STUDIO_NAME_DESC"))
+	_button(column, "Yes", func() -> void:
+		if session.name_studio(value):
+			_clear_modal())
+	_button(column, "No", back)
 
 func _choose(index: int) -> void:
 	session.campaign.choose(index)
 	_clear_modal()
 
-func _save() -> void:
-	var result := session.save_game()
+func _save(path: String = "user://studio.save") -> void:
+	var result := session.save_game(path)
+	if result == OK:
+		history.saved(path, save_preview if modal else null)
 	_notice(tr("Save game"), tr("Game saved") if result == OK else error_string(result))
 
+func _save_menu(saving: bool) -> void:
+	var column := _dialog("Save game" if saving else "Load game", _pause)
+	var input := LineEdit.new()
+	if saving:
+		input.text = session.studio_name.validate_filename()
+		column.add_child(input)
+		_button(column, "Save game", func() -> void:
+			if input.text.strip_edges().is_valid_filename():
+				_save_as("user://" + input.text.strip_edges() + ".save"))
+		input.grab_focus()
+		input.select_all()
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size.y = 260
+	column.add_child(scroll)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(rows)
+	var paths: Array[String] = []
+	for file: String in DirAccess.get_files_at("user://"):
+		var path := "user://" + file.trim_suffix(".bak")
+		if path.ends_with(".save") and not paths.has(path):
+			paths.append(path)
+	for path in paths:
+		var action := _save_as.bind(path) if saving else _load.bind(path)
+		_button(rows, path.get_file().get_basename(), action)
+	_button(column, "Back", _pause)
+
+func _save_as(path: String) -> void:
+	if not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"):
+		_save(path)
+		return
+	var back := _save_menu.bind(true)
+	var column := _dialog("Overwrite save?", back)
+	_paragraph(column, path.get_file().get_basename())
+	_button(column, "Yes", _save.bind(path))
+	_button(column, "No", back)
+
 func _pause() -> void:
+	if not modal and DisplayServer.get_name() != "headless":
+		save_preview = get_viewport().get_texture().get_image()
 	var column := _dialog("Game menu", _clear_modal)
 	_button(column, "Resume", _clear_modal)
-	_button(column, "Save game", _save)
-	_button(column, "Load game", _load)
+	_button(column, "Save game", _save_menu.bind(true))
+	_button(column, "Load game", _save_menu.bind(false))
 	_button(column, "Settings", _settings)
 	_button(column, "Main menu", _main_menu)
 	_button(column, "Quit", get_tree().quit)
 
 func _settings() -> void:
 	var back := _pause if session else _clear_modal
-	var column := _dialog("Settings", back)
-	var config := preferences.config
-	var language := OptionButton.new()
-	for name_value: String in ["English", "简体中文", "Deutsch", "Français", "Русский"]:
-		language.add_item(name_value)
-	language.select(Preferences.LANGUAGES.find(config.get_value("game", "language", "en")))
-	column.add_child(language)
-	var controls := {}
-	for key: String in ["volume", "music"]:
-		_paragraph(column, "Master volume" if key == "volume" else "Music volume")
-		var slider := HSlider.new()
-		slider.max_value = 1
-		slider.step = 0.01
-		slider.value = config.get_value("game", key, 1.0 if key == "volume" else 0.5)
-		column.add_child(slider)
-		controls[key] = slider
-	for key: String in ["fullscreen", "vsync"]:
-		var button := CheckButton.new()
-		button.text = "Fullscreen" if key == "fullscreen" else "VSync"
-		button.button_pressed = config.get_value("game", key, false)
-		column.add_child(button)
-		controls[key] = button
-	_button(column, "Apply", func() -> void:
-		config.set_value("game", "language", Preferences.LANGUAGES[language.selected])
-		for key: String in controls:
-			var item: Control = controls[key]
-			config.set_value("game", key, item.value if item is HSlider else (item as CheckButton).button_pressed)
-		preferences.apply()
-		var result := config.save(Preferences.PATH)
-		if result == OK:
-			back.call()
-		else:
-			_notice(tr("Settings"), error_string(result)))
-	_button(column, "Cancel", back)
+	_overlay(back)
+	var options := preload("settings.gd").new()
+	_cover(modal, options)
+	options.closed.connect(func() -> void:
+		history.enabled = preferences.config.get_value("game", "snapshots", true)
+		back.call())
+	options.bind(preferences)
