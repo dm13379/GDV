@@ -34,6 +34,7 @@ var _next_team: int = 2
 var _day: int = 0
 var _rng: RandomNumberGenerator
 var _office: RefCounted
+var _seats: Array[Vector3i] = []
 
 func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictionary = {}) -> void:
 	bind_rng(rng)
@@ -187,12 +188,41 @@ func team_efficiency(team: int = 1) -> float:
 func room_size(id: int) -> int:
 	return _office.room_size(employees[id].desk, employees) if _office else 0
 
+func desk_levels() -> Array[int]:
+	return _office.desk_levels()
+
 func set_office(office: RefCounted) -> void:
+	if _office == office:
+		return
+	if _office:
+		_office.layout_changed.disconnect(_refresh_desks)
 	_office = office
+	_office.layout_changed.connect(_refresh_desks)
+	_seats = office.desk_positions()
 	for id: int in employees:
 		if not positions.has(id):
 			positions[id] = Vector2(office.entrance())
 			_find_desk(id)
+
+func _refresh_desks() -> void:
+	var current: Array[Vector3i] = _office.desk_positions()
+	if current == _seats:
+		return
+	for person: Employee in employees.values():
+		if person.desk >= 0:
+			person.desk = current.find(_seats[person.desk])
+			if person.desk < 0:
+				assign_desk(person.id, -1)
+	var added := false
+	for seat: Vector3i in current:
+		if not _seats.has(seat):
+			added = true
+			break
+	_seats = current
+	if added:
+		for person: Employee in employees.values():
+			if person.desk < 0:
+				_find_desk(person.id)
 
 func _find_desk(id: int) -> void:
 	for desk: int in _office.desk_positions().size():
@@ -212,16 +242,22 @@ func assign_desk(id: int, desk: int) -> bool:
 		for other: Employee in employees.values():
 			if other.id != id and other.desk == desk:
 				return false
-		var point := Vector2i(Vector2(positions[id]).round())
-		var start := Vector3i(point.x, point.y, floors[id])
-		if start != desks[desk]:
-			var route: Array[Vector3i] = _office.find_route(start, desks[desk])
-			if route.is_empty():
-				return false
-			paths[id] = route
-		else:
-			paths.erase(id)
+		# workplace_object_base.assignEmployee places the employee directly in the chair.
+		positions[id] = Vector2(desks[desk].x, desks[desk].y)
+		floors[id] = desks[desk].z
+		paths.erase(id)
 	employees[id].desk = desk
+	return true
+
+func walk_to(id: int, target: Vector3i) -> bool:
+	if not available(id) or not _office:
+		return false
+	var point := Vector2i(Vector2(positions[id]).round())
+	var start := Vector3i(point.x, point.y, floors[id])
+	var route: Array[Vector3i] = _office.find_route(start, target)
+	if route.is_empty():
+		return false
+	paths[id] = route
 	return true
 
 func practice(id: int, skill: String) -> bool:
