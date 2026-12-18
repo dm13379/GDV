@@ -1,6 +1,8 @@
 # 公司文化 · Corporate Culture
 
-适用于《Game Dev Studio》1.1.2.3。使用中文界面。这个工作区已包含模组。手动安装时把 [CorporateCulture](mods/CorporateCulture) 整个文件夹放到游戏的 `mods` 目录，确保入口是 `mods/CorporateCulture/files/main.lua`，再启动游戏。
+[English guide](README.en.md)
+
+适用于《Game Dev Studio》1.1.2.3。游戏语言为中文时显示中文，其他语言显示英文。这个工作区已包含模组。手动安装时把 [CorporateCulture](mods/CorporateCulture) 整个文件夹放到游戏的 `mods` 目录，确保入口是 `mods/CorporateCulture/files/main.lua`，再启动游戏。升级时覆盖原文件夹，避免加载两份模组。
 
 进入公司后点击**顶部声望栏**，逐行选择抄袭到原创、宣传到品质、氪金到买断、加班到自由的倾向。每行五档，可随时调整。先看当前求职者中有多少人愿意加入、哪些员工会触碰底线、哪些粉丝会流失，再确认。新局和首次加载的旧档从四轴中立开始。
 
