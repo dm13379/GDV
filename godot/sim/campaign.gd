@@ -4,13 +4,16 @@ const Modes := preload("res://sim/campaign/modes.gd")
 const Objectives := preload("res://sim/campaign/objectives.gd")
 const Events := preload("res://sim/campaign/events.gd")
 const Dialogue := preload("res://sim/campaign/dialogue.gd")
+const Staff := preload("res://sim/staff.gd")
 
 signal popup_requested(title: String, body: String)
 signal dialogue_changed(page: Dictionary)
 signal effect_requested(data: Dictionary)
+signal campaign_finished(mode: String)
+signal page_answered(item: Dictionary, index: int)
 
 var rng: RandomNumberGenerator
-var staff: RefCounted
+var staff: Staff
 var config: Dictionary = {}
 var page: Dictionary = {}
 var objectives := Objectives.new()
@@ -110,15 +113,27 @@ func start(mode: String, random: RandomNumberGenerator, options: Dictionary = {}
 
 
 func _effect(data: Dictionary) -> void:
+	for action: String in data.get("lockActions", []):
+		if action not in config.restrictions:
+			config.restrictions.append(action)
+	for action: String in data.get("unlockActions", []):
+		config.restrictions.erase(action)
+	if data.has("jobAcceptChance"):
+		config.job_accept_chance = data.jobAcceptChance
+	if data.has("enableBuildingPurchases") or data.has("disableBuildingPurchases"):
+		config.building_purchases = data.get("enableBuildingPurchases", false)
 	if data.has("hud"):
 		config.hud = data.hud
 	if data.has("employee"):
-		_context.employee = data.employee
+		_context.employee = staff.recruitment.generate(rng, data.employee.role, _context.year - 1988, _context.year, _context.month, 8, data.employee.level)
+		_context.employee_name = _context.employee.full_name
 		_context.question_id = data.refuse
 	effect_requested.emit(data)
 
 
 func _dialogue_effect(action: String, details: Dictionary) -> void:
+	if action == "job_seeker":
+		details.employee.days_left = details.days
 	if action == "introduced":
 		_context.introduced = true
 	effect_requested.emit(details.merged({"action": action}, true))
@@ -128,11 +143,14 @@ func _completed_objective(id: String) -> void:
 	_completed.append(id)
 	var definition: Dictionary = Modes.DATA[config.id]
 	if _completed.size() == definition.objectiveList.size() and definition.has("campaignFinishedText"):
+		campaign_finished.emit(config.id)
 		popup_requested.emit(definition.display, definition.campaignFinishedText.replace("SCENARIO", definition.get("name", definition.display)))
 
 
 func dispatch(event: String, day: float, context: Dictionary = {}) -> void:
 	_last_day = day
+	if event == "gameProject.EVENTS.NEW_REVIEW" and context.has("rating"):
+		_context.get_or_add("first_rating", context.rating)
 	for key: String in context:
 		if context[key] is not Object and context[key] is not Array and context[key] is not Dictionary:
 			_context[key] = context[key]
@@ -155,6 +173,12 @@ func _queue_dialogue(id: String) -> void:
 	_next()
 
 
+func enqueue_pages(pages: Array[Dictionary]) -> void:
+	for item: Dictionary in pages:
+		_pending.append({"external": item, "title": item.title, "text": item.text, "options": item.answers})
+	_next()
+
+
 func _next() -> void:
 	if not page.is_empty() or _pending.is_empty():
 		return
@@ -171,13 +195,27 @@ func choose(index: int) -> void:
 	if page.is_empty() or index < 0 or index >= page.options.size():
 		return
 	if not _incident.is_empty():
-		events.choose(_incident, index, {"staff": staff})
+		var result: Dictionary = {}
+		if _incident.has("external"):
+			page_answered.emit(_incident.external, index)
+		else:
+			result = events.choose(_incident, index, {"staff": staff, "rng": rng})
+		if result.has("options"):
+			_incident = result
+			page = result
+			dialogue_changed.emit(page)
+			return
+		if result.has("title") and result.has("text"):
+			popup_requested.emit(result.title, result.text)
 		_incident = {}
 		page = {}
 	else:
 		page = dialogue.choose(index, _context)
 		if page.is_empty() and not dialogue.finished_id.is_empty():
 			dispatch("dialogue_finished", _last_day, {"id": dialogue.finished_id})
+			dispatch("dialogueHandler.EVENTS.CLOSED", _last_day)
+			if page.is_empty() and _pending.is_empty():
+				dispatch("frameController.EVENTS.CLEARED_FRAMES", _last_day)
 			if not page.is_empty():
 				return
 	if page.is_empty() and not _pending.is_empty():
