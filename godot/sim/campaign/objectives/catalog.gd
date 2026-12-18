@@ -242,7 +242,11 @@ const DEFINITIONS = {
 					"event": "playerPlatform.EVENTS.OPENED_INTERACTION_MENU",
 					"overrides": {
 						"stopTime": 1,
+						"clickIDs": [
+							"active_platform"
+						],
 						"arrow": {
+							"elementID": "active_platform",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -272,7 +276,8 @@ const DEFINITIONS = {
 							"offset": [
 								0,
 								0
-							]
+							],
+							"keepOpen": true
 						},
 						"suppressMainMenu": true
 					}
@@ -328,7 +333,11 @@ const DEFINITIONS = {
 					"event": "playerPlatform.EVENTS.OPENED_INTERACTION_MENU",
 					"overrides": {
 						"stopTime": 1,
+						"clickIDs": [
+							"active_platform"
+						],
 						"arrow": {
+							"elementID": "active_platform",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -1294,6 +1303,7 @@ const DEFINITIONS = {
 					"overrides": {
 						"stopTime": 1,
 						"arrow": {
+							"elementID": "active_game",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -1341,6 +1351,7 @@ const DEFINITIONS = {
 					"overrides": {
 						"stopTime": 1,
 						"arrow": {
+							"elementID": "active_game",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -1370,7 +1381,8 @@ const DEFINITIONS = {
 							"offset": [
 								30,
 								0
-							]
+							],
+							"keepOpen": true
 						},
 						"suppressMainMenu": true
 					}
@@ -2398,11 +2410,11 @@ const DEFINITIONS = {
 	},
 	"tutorial_construction_employees": {
 		"id": "tutorial_construction_employees",
-		"requirements": {
-			"completedObjectives": [
-				"tutorial_construction_1"
-			]
-		},
+		"icon": "objective_getting_started",
+		"autoClaim": true,
+		"name": "Employee Basics",
+		"description": "Learn the basics of employees",
+		"hud": 3,
 		"tracks": [
 			[
 				{
@@ -2604,7 +2616,12 @@ const DEFINITIONS = {
 		],
 		"required": [
 			1
-		]
+		],
+		"requirements": {
+			"completedObjectives": [
+				"tutorial_construction_1"
+			]
+		}
 	},
 	"tutorial_projects_1": {
 		"autoClaim": true,
@@ -2782,6 +2799,7 @@ const DEFINITIONS = {
 					"overrides": {
 						"stopTime": 1,
 						"arrow": {
+							"elementID": "active_game",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -2815,6 +2833,7 @@ const DEFINITIONS = {
 					"overrides": {
 						"stopTime": 1,
 						"arrow": {
+							"elementID": "active_game",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -2844,7 +2863,8 @@ const DEFINITIONS = {
 							"offset": [
 								30,
 								0
-							]
+							],
+							"keepOpen": true
 						},
 						"suppressMainMenu": true
 					}
@@ -2890,12 +2910,302 @@ const DEFINITIONS = {
 		]
 	},
 	"tutorial_construction_projects": {
+		"autoClaim": true,
 		"id": "tutorial_construction_projects",
+		"icon": "objective_getting_started",
+		"name": "Project Basics",
+		"description": "Learn the basics of working on projects",
+		"tracks": [
+			[
+				{
+					"id": "wait_for_event",
+					"event": "frameController.EVENTS.CLEARED_FRAMES",
+					"overrides": {
+						"stopTime": 1
+					}
+				},
+				{
+					"dialogueID": "tutorial_projects_1",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_1_1"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "frameController.EVENTS.CLEARED_FRAMES"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "projectsMenu.EVENTS.OPENED",
+					"overrides": {
+						"stopTime": 1,
+						"clickIDs": [
+							"hudBottom.PROJECTS_BUTTON_ID"
+						],
+						"arrow": {
+							"heightOffset": "-1",
+							"angle": 180,
+							"widthOffset": "0.5",
+							"elementID": "hudBottom.PROJECTS_BUTTON_ID",
+							"align": "gui.SIDES.TOP",
+							"offset": [
+								0,
+								0
+							]
+						}
+					}
+				},
+				{
+					"id": "wait_for_event",
+					"event": "projectsMenu.EVENTS.ENGINES_TAB_OPENED",
+					"overrides": {
+						"stopTime": 1,
+						"clickIDs": [
+							"projectsMenu.ELEMENT_IDS.ENGINES"
+						],
+						"arrow": {
+							"heightOffset": "0.5",
+							"angle": "-90",
+							"widthOffset": "0.5",
+							"elementID": "projectsMenu.ELEMENT_IDS.ENGINES",
+							"align": "gui.SIDES.RIGHT",
+							"offset": [
+								0,
+								0
+							]
+						}
+					}
+				},
+				{
+					"id": "wait_for_specific_events",
+					"events": {
+						"engine.EVENTS.FINISHED_ENGINE": true,
+						"engineLicensing.EVENTS.PURCHASED": true
+					},
+					"overrides": {
+						"allowTimeAdjustment": true
+					}
+				},
+				{
+					"dialogueID": "tutorial_projects_2",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_2_1"
+				},
+				{
+					"id": "optional_task",
+					"event": "projectsMenu.EVENTS.OPENED",
+					"overrides": {
+						"stopTime": 1,
+						"clickIDs": [
+							"hudBottom.PROJECTS_BUTTON_ID"
+						],
+						"arrow": {
+							"heightOffset": "-1",
+							"angle": 180,
+							"widthOffset": "0.5",
+							"elementID": "hudBottom.PROJECTS_BUTTON_ID",
+							"align": "gui.SIDES.TOP",
+							"offset": [
+								0,
+								0
+							]
+						}
+					}
+				},
+				{
+					"id": "optional_task",
+					"event": "projectsMenu.EVENTS.PROJECTS_TAB_OPENED",
+					"overrides": {
+						"stopTime": 1,
+						"clickIDs": [
+							"projectsMenu.ELEMENT_IDS.PROJECTS"
+						],
+						"arrow": {
+							"heightOffset": "0.5",
+							"angle": 270,
+							"widthOffset": 1,
+							"elementID": "projectsMenu.ELEMENT_IDS.PROJECTS",
+							"align": "gui.SIDES.RIGHT",
+							"offset": [
+								0,
+								0
+							]
+						}
+					}
+				},
+				{
+					"id": "optional_task",
+					"event": "projectsMenu.EVENTS.NEW_GAME_TAB_OPENED",
+					"overrides": {
+						"stopTime": 1,
+						"clickIDs": [
+							"projectsMenu.ELEMENT_IDS.NEW_GAME"
+						],
+						"arrow": {
+							"heightOffset": 1,
+							"angle": 0,
+							"widthOffset": "0.5",
+							"followElement": true,
+							"elementID": "projectsMenu.ELEMENT_IDS.NEW_GAME",
+							"align": "gui.SIDES.BOTTOM",
+							"offset": [
+								0,
+								0
+							]
+						}
+					}
+				},
+				{
+					"id": "wait_for_event",
+					"event": "gameProject.EVENTS.BEGAN_WORK",
+					"overrides": {
+						"allowTimeAdjustment": true
+					}
+				},
+				{
+					"dialogueID": "tutorial_projects_3",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_3_1"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "gameProject.EVENTS.REACHED_RELEASE_STATE"
+				},
+				{
+					"dialogueID": "tutorial_projects_4",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_4_1"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "frameController.EVENTS.CLEARED_FRAMES"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "gameProject.EVENTS.OPENED_INTERACTION_MENU",
+					"overrides": {
+						"stopTime": 1,
+						"arrow": {
+							"elementID": "active_game",
+							"align": "gui.SIDES.BOTTOM",
+							"offset": [
+								0,
+								0
+							],
+							"heightOffset": 1,
+							"angle": 0,
+							"widthOffset": "0.5",
+							"followElement": true
+						}
+					}
+				},
+				{
+					"id": "finish_game",
+					"overrides": {
+						"allowTimeAdjustment": true
+					}
+				},
+				{
+					"dialogueID": "tutorial_projects_5",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_5_1"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "frameController.EVENTS.CLEARED_FRAMES"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "gameProject.EVENTS.OPENED_INTERACTION_MENU",
+					"overrides": {
+						"stopTime": 1,
+						"arrow": {
+							"elementID": "active_game",
+							"align": "gui.SIDES.BOTTOM",
+							"offset": [
+								0,
+								0
+							],
+							"heightOffset": 1,
+							"angle": 0,
+							"widthOffset": "0.5",
+							"followElement": true
+						}
+					}
+				},
+				{
+					"id": "wait_for_event",
+					"event": "gameProject.EVENTS.PRE_RELEASE_VERIFICATION",
+					"overrides": {
+						"clickIDs": [
+							"gameProject.RELEASE_GAME_BUTTON_ID"
+						],
+						"arrow": {
+							"heightOffset": "0.5",
+							"angle": 270,
+							"widthOffset": 0,
+							"followElement": true,
+							"elementID": "gameProject.RELEASE_GAME_BUTTON_ID",
+							"align": "gui.SIDES.RIGHT",
+							"offset": [
+								30,
+								0
+							],
+							"keepOpen": true
+						},
+						"suppressMainMenu": true
+					}
+				},
+				{
+					"id": "wait_for_event",
+					"disableFailStateOnFinish": true,
+					"event": "studio.EVENTS.RELEASED_GAME",
+					"overrides": {
+						"allowTimeAdjustment": true
+					}
+				},
+				{
+					"dialogueID": "tutorial_projects_6",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_6_1"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "frameController.EVENTS.CLEARED_FRAMES"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "projectReview.EVENTS.OPENED"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "projectReview.EVENTS.CLOSED"
+				},
+				{
+					"dialogueID": "tutorial_projects_7",
+					"id": "finish_dialogue",
+					"startDialogue": "tutorial_projects_7_1"
+				},
+				{
+					"id": "wait_for_event",
+					"event": "frameController.EVENTS.CLEARED_FRAMES"
+				}
+			]
+		],
+		"required": [
+			1
+		],
 		"requirements": {
 			"completedObjectives": [
 				"tutorial_construction_employees"
 			]
-		},
+		}
+	},
+	"tutorial_employees_projects": {
+		"autoClaim": true,
+		"id": "tutorial_employees_projects",
+		"icon": "objective_getting_started",
+		"name": "Project Basics",
+		"description": "Learn the basics of working on projects",
 		"tracks": [
 			[
 				{
@@ -3066,6 +3376,7 @@ const DEFINITIONS = {
 					"overrides": {
 						"stopTime": 1,
 						"arrow": {
+							"elementID": "active_game",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -3099,6 +3410,7 @@ const DEFINITIONS = {
 					"overrides": {
 						"stopTime": 1,
 						"arrow": {
+							"elementID": "active_game",
 							"align": "gui.SIDES.BOTTOM",
 							"offset": [
 								0,
@@ -3128,7 +3440,8 @@ const DEFINITIONS = {
 							"offset": [
 								30,
 								0
-							]
+							],
+							"keepOpen": true
 						},
 						"suppressMainMenu": true
 					}
@@ -3171,290 +3484,11 @@ const DEFINITIONS = {
 		],
 		"required": [
 			1
-		]
-	},
-	"tutorial_employees_projects": {
-		"id": "tutorial_employees_projects",
+		],
 		"requirements": {
 			"completedObjectives": [
 				"tutorial_employees_1"
 			]
-		},
-		"tracks": [
-			[
-				{
-					"id": "wait_for_event",
-					"event": "frameController.EVENTS.CLEARED_FRAMES",
-					"overrides": {
-						"stopTime": 1
-					}
-				},
-				{
-					"dialogueID": "tutorial_projects_1",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_1_1"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "frameController.EVENTS.CLEARED_FRAMES"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "projectsMenu.EVENTS.OPENED",
-					"overrides": {
-						"stopTime": 1,
-						"clickIDs": [
-							"hudBottom.PROJECTS_BUTTON_ID"
-						],
-						"arrow": {
-							"heightOffset": "-1",
-							"angle": 180,
-							"widthOffset": "0.5",
-							"elementID": "hudBottom.PROJECTS_BUTTON_ID",
-							"align": "gui.SIDES.TOP",
-							"offset": [
-								0,
-								0
-							]
-						}
-					}
-				},
-				{
-					"id": "wait_for_event",
-					"event": "projectsMenu.EVENTS.ENGINES_TAB_OPENED",
-					"overrides": {
-						"stopTime": 1,
-						"clickIDs": [
-							"projectsMenu.ELEMENT_IDS.ENGINES"
-						],
-						"arrow": {
-							"heightOffset": "0.5",
-							"angle": "-90",
-							"widthOffset": "0.5",
-							"elementID": "projectsMenu.ELEMENT_IDS.ENGINES",
-							"align": "gui.SIDES.RIGHT",
-							"offset": [
-								0,
-								0
-							]
-						}
-					}
-				},
-				{
-					"id": "wait_for_specific_events",
-					"events": {
-						"engine.EVENTS.FINISHED_ENGINE": true,
-						"engineLicensing.EVENTS.PURCHASED": true
-					},
-					"overrides": {
-						"allowTimeAdjustment": true
-					}
-				},
-				{
-					"dialogueID": "tutorial_projects_2",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_2_1"
-				},
-				{
-					"id": "optional_task",
-					"event": "projectsMenu.EVENTS.OPENED",
-					"overrides": {
-						"stopTime": 1,
-						"clickIDs": [
-							"hudBottom.PROJECTS_BUTTON_ID"
-						],
-						"arrow": {
-							"heightOffset": "-1",
-							"angle": 180,
-							"widthOffset": "0.5",
-							"elementID": "hudBottom.PROJECTS_BUTTON_ID",
-							"align": "gui.SIDES.TOP",
-							"offset": [
-								0,
-								0
-							]
-						}
-					}
-				},
-				{
-					"id": "optional_task",
-					"event": "projectsMenu.EVENTS.PROJECTS_TAB_OPENED",
-					"overrides": {
-						"stopTime": 1,
-						"clickIDs": [
-							"projectsMenu.ELEMENT_IDS.PROJECTS"
-						],
-						"arrow": {
-							"heightOffset": "0.5",
-							"angle": 270,
-							"widthOffset": 1,
-							"elementID": "projectsMenu.ELEMENT_IDS.PROJECTS",
-							"align": "gui.SIDES.RIGHT",
-							"offset": [
-								0,
-								0
-							]
-						}
-					}
-				},
-				{
-					"id": "optional_task",
-					"event": "projectsMenu.EVENTS.NEW_GAME_TAB_OPENED",
-					"overrides": {
-						"stopTime": 1,
-						"clickIDs": [
-							"projectsMenu.ELEMENT_IDS.NEW_GAME"
-						],
-						"arrow": {
-							"heightOffset": 1,
-							"angle": 0,
-							"widthOffset": "0.5",
-							"followElement": true,
-							"elementID": "projectsMenu.ELEMENT_IDS.NEW_GAME",
-							"align": "gui.SIDES.BOTTOM",
-							"offset": [
-								0,
-								0
-							]
-						}
-					}
-				},
-				{
-					"id": "wait_for_event",
-					"event": "gameProject.EVENTS.BEGAN_WORK",
-					"overrides": {
-						"allowTimeAdjustment": true
-					}
-				},
-				{
-					"dialogueID": "tutorial_projects_3",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_3_1"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "gameProject.EVENTS.REACHED_RELEASE_STATE"
-				},
-				{
-					"dialogueID": "tutorial_projects_4",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_4_1"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "frameController.EVENTS.CLEARED_FRAMES"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "gameProject.EVENTS.OPENED_INTERACTION_MENU",
-					"overrides": {
-						"stopTime": 1,
-						"arrow": {
-							"align": "gui.SIDES.BOTTOM",
-							"offset": [
-								0,
-								0
-							],
-							"heightOffset": 1,
-							"angle": 0,
-							"widthOffset": "0.5",
-							"followElement": true
-						}
-					}
-				},
-				{
-					"id": "finish_game",
-					"overrides": {
-						"allowTimeAdjustment": true
-					}
-				},
-				{
-					"dialogueID": "tutorial_projects_5",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_5_1"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "frameController.EVENTS.CLEARED_FRAMES"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "gameProject.EVENTS.OPENED_INTERACTION_MENU",
-					"overrides": {
-						"stopTime": 1,
-						"arrow": {
-							"align": "gui.SIDES.BOTTOM",
-							"offset": [
-								0,
-								0
-							],
-							"heightOffset": 1,
-							"angle": 0,
-							"widthOffset": "0.5",
-							"followElement": true
-						}
-					}
-				},
-				{
-					"id": "wait_for_event",
-					"event": "gameProject.EVENTS.PRE_RELEASE_VERIFICATION",
-					"overrides": {
-						"clickIDs": [
-							"gameProject.RELEASE_GAME_BUTTON_ID"
-						],
-						"arrow": {
-							"heightOffset": "0.5",
-							"angle": 270,
-							"widthOffset": 0,
-							"followElement": true,
-							"elementID": "gameProject.RELEASE_GAME_BUTTON_ID",
-							"align": "gui.SIDES.RIGHT",
-							"offset": [
-								30,
-								0
-							]
-						},
-						"suppressMainMenu": true
-					}
-				},
-				{
-					"id": "wait_for_event",
-					"disableFailStateOnFinish": true,
-					"event": "studio.EVENTS.RELEASED_GAME",
-					"overrides": {
-						"allowTimeAdjustment": true
-					}
-				},
-				{
-					"dialogueID": "tutorial_projects_6",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_6_1"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "frameController.EVENTS.CLEARED_FRAMES"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "projectReview.EVENTS.OPENED"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "projectReview.EVENTS.CLOSED"
-				},
-				{
-					"dialogueID": "tutorial_projects_7",
-					"id": "finish_dialogue",
-					"startDialogue": "tutorial_projects_7_1"
-				},
-				{
-					"id": "wait_for_event",
-					"event": "frameController.EVENTS.CLEARED_FRAMES"
-				}
-			]
-		],
-		"required": [
-			1
-		]
+		}
 	}
 }

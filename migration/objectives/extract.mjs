@@ -35,6 +35,9 @@ function parse(lines,indent) {
       while(lines.length && !lines[0].startsWith(indent+'end'))body.push(lines.shift())
       lines.shift()
       const fn=body.join('\n')
+      if(key==='elementID') keys.elementID=fn.includes('getDevPlayerPlatforms')?'active_platform':'active_game'
+      if(key==='getClickIDs') keys.clickIDs=['active_platform']
+      if(key==='onAttach'&&fn.includes('setAutoClose(false)')) keys.keepOpen=true
       if(key==='checkMethod') keys.event=fn.match(/event == (\S+)/)[1]
       if(key==='verificationCallback') keys.condition=fn.includes('newSpeed')?'speed':fn.includes('DEVELOPMENT_TYPE.MMO')?'mmo':fn.includes('on_my_own')?'advertise':'player'
       if(key==='onFinish'&&fn.includes('setHUDVisibility'))keys.hud=Number(fn.match(/setHUDVisibility\((\d+)\)/)[1])
@@ -51,7 +54,10 @@ for(const file of readdirSync(new URL('standalone/editable/game/objectives',root
   for(const block of src.split('objectiveHandler:registerNewObjective({').slice(1)){
     const obj=parse(block.split('\n'),'\t')
     const parent=block.match(/^}, "([^"]+)"\)/m)?.[1]
-    if(parent) Object.setPrototypeOf(obj,definitions[parent])
+    if(parent) {
+      definitions[obj.id]={...definitions[parent],...obj}
+      continue
+    }
     const task=obj.task
     const tracks=(task.sequences??[task]).map(track=>track.tasks)
     definitions[obj.id]={...obj,tracks,required:task.mainSequences??[1]}

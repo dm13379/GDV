@@ -6,6 +6,7 @@ signal dialogue_requested(id: String)
 signal effect_requested(data: Dictionary)
 signal failed(id: String)
 signal completed(id: String)
+signal guidance_changed
 
 var active: Dictionary = {}
 var _mode: String
@@ -32,6 +33,21 @@ func _begin() -> void:
 		var state := {"index": 0, "count": 0, "roles": {}}
 		active.tracks.append(state)
 		_enter(steps, state)
+	guidance_changed.emit()
+
+func _leave(step: Dictionary) -> void:
+	if step.get("disableFailStateOnFinish", false):
+		active.unlimited = true
+	var overrides: Dictionary = step.get("overrides", {})
+	var reset: Dictionary = {}
+	if typeof(overrides.get("stopTime")) == TYPE_BOOL and overrides.stopTime:
+		reset.resetTime = true
+	if overrides.has("jobAcceptChance"):
+		reset.jobAcceptChance = null
+	if overrides.has("expansionRoomTypes"):
+		reset.expansionRoomTypes = []
+	if not reset.is_empty():
+		effect_requested.emit(reset)
 
 func _enter(steps: Array, state: Dictionary) -> void:
 	while state.index < steps.size():
@@ -46,6 +62,7 @@ func _enter(steps: Array, state: Dictionary) -> void:
 			effect_requested.emit({"popularity": step.popularity})
 		elif not _advance(step, state, "", {}):
 			break
+		_leave(step)
 		state.index += 1
 
 func handle(event: String, data: Dictionary = {}) -> void:
@@ -59,8 +76,9 @@ func handle(event: String, data: Dictionary = {}) -> void:
 		_facts.open = event != "projectsMenu.EVENTS.CLOSED"
 		_facts.tab = event
 	var definition: Dictionary = Catalog.DEFINITIONS[active.id]
-	if event == "timeline.EVENTS.NEW_WEEK" and definition.has("failState") and _day >= active.start + definition.failState.timeLimit:
+	if event == "timeline.EVENTS.NEW_WEEK" and definition.has("failState") and not active.has("unlimited") and _day >= active.start + definition.failState.timeLimit:
 		active.failed = true
+		guidance_changed.emit()
 		failed.emit(active.id)
 		if definition.failState.has("dialogueOnFail"):
 			dialogue_requested.emit(definition.failState.dialogueOnFail)
@@ -69,8 +87,10 @@ func handle(event: String, data: Dictionary = {}) -> void:
 		var state: Dictionary = active.tracks[i]
 		var steps: Array = definition.tracks[i]
 		if state.index < steps.size() and _advance(steps[state.index], state, event, data):
+			_leave(steps[state.index])
 			state.index += 1
 			_enter(steps, state)
+			guidance_changed.emit()
 	for number: int in definition.required:
 		if active.tracks[number - 1].index < definition.tracks[number - 1].size():
 			return
@@ -79,6 +99,7 @@ func handle(event: String, data: Dictionary = {}) -> void:
 		effect_requested.emit({"hud": definition.hud})
 	_index += 1
 	active = {}
+	guidance_changed.emit()
 	completed.emit(id)
 	_begin()
 
@@ -187,7 +208,7 @@ func progress() -> Array[Dictionary]:
 				item.count = state.count
 				item.roles = state.roles.duplicate()
 				item.required = definition.required.has(i + 1)
-				if definition.has("failState"):
+				if definition.has("failState") and not active.has("unlimited"):
 					item.remaining = active.start + definition.failState.timeLimit - _day
 				result.append(item)
 	return result
@@ -201,3 +222,4 @@ func restore(data: Dictionary) -> void:
 	_day = data.day
 	_facts = data.facts.duplicate(true)
 	active = data.active.duplicate(true)
+	guidance_changed.emit()
