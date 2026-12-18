@@ -5,6 +5,7 @@ signal reputation_change(amount: float)
 signal dev_stage_set(id: String, stage: int)
 signal dev_search_finished(id: String)
 signal daily_observed(time: float, id: String, base: float, background_appeal: float, attractiveness: float, users: int)
+signal platform_released(id: String)
 
 const Player := preload("res://sim/market/platforms/player.gd")
 const GENRES := ["action","adventure","horror","fighting","simulation","strategy","rpg","sandbox","racing"]
@@ -26,6 +27,7 @@ var advertising := true
 var advertisement_draws: Array = []
 var advertisement_mismatch: Dictionary = {}
 var advertised := false
+var release_announced := false
 var games: Array = []
 var background: Array = []
 var background_draws: Array = []
@@ -48,6 +50,7 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	licenses = {"pc": true}
 	advertising = allow_ads
 	advertised = false
+	release_announced = false
 	advertisement_draws.clear()
 	advertisement_mismatch.clear()
 	games.clear()
@@ -64,7 +67,7 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	for maker: String in manufacturers:
 		makers[maker] = {"hp":100.0,"health":0,"target":"","boost":0.0,"until":0.0,"cooldown":0.0,
 			"evaluate":false,"bonus":false,"hint":false}
-	_release_due(rng)
+	_release_due(rng,true)
 
 func _randomize(rng: RandomNumberGenerator) -> void:
 	var cuts: Array[float] = []
@@ -98,7 +101,7 @@ func _randomize(rng: RandomNumberGenerator) -> void:
 func _date(date: Dictionary) -> int:
 	return (int(date.year) - 1988) * 240 + (int(date.get("month", 1)) - 1) * 20
 
-func _release_due(rng: RandomNumberGenerator) -> void:
+func _release_due(rng: RandomNumberGenerator, initial: bool = false) -> void:
 	var scheduled := catalog.keys()
 	scheduled.sort_custom(func(a: String, b: String) -> bool:
 		return _date(catalog[a].releaseDate) < _date(catalog[b].releaseDate))
@@ -114,6 +117,12 @@ func _release_due(rng: RandomNumberGenerator) -> void:
 		_change_users(id, floori(total_users * data.startingSharePercentage))
 		for i: int in mini(80, int(data.startingFakeGames)):
 			_background_game(rng, id)
+		if not initial and data.has("releaseText"):
+			if release_announced:
+				platform_released.emit(id)
+			else:
+				release_announced = true
+				popup_requested.emit("'%s' Released" % data.display)
 
 func _entry(data: Dictionary) -> Dictionary:
 	return {"users":0,"power":0.0,"difficulty":data.developmentTimeAffector,"attractiveness":0.0,
@@ -203,10 +212,23 @@ func on_day(current_year: int, current_month: int, day: int, rng: RandomNumberGe
 		if active.has(id):
 			_change_users(id, platform.state.sales - previous)
 			active[id].attractiveness = platform.state.attractiveness
+	var attraction := recalculate_attractiveness(true)
+	_allocate_users(attraction)
+	var current_week := ceili(fmod(elapsed,20.0) / 5.0)
+	if current_week != week:
+		week = current_week
+		_weekly(attraction,rng)
+	if current_month != month:
+		month = current_month
+		_monthly(rng)
+	return cash
+
+func recalculate_attractiveness(regain: bool = false) -> float:
 	var attraction := 0.0
 	for id: String in active:
 		var item: Dictionary = active[id]
-		_power(item,item.users * 0.005)
+		if regain:
+			_power(item,item.users * 0.005)
 		if player_platforms.has(id):
 			continue
 		var data: Dictionary = catalog[id]
@@ -220,6 +242,9 @@ func on_day(current_year: int, current_month: int, day: int, rng: RandomNumberGe
 		item.attractiveness = appeal
 		attraction += appeal
 		daily_observed.emit(elapsed,id,base,item.appeal,appeal,item.users)
+	return attraction
+
+func _allocate_users(attraction: float) -> void:
 	var free := total_users - platform_users
 	var incoming := mini(2500000000 - total_users, mini(300,ceili(elapsed * 0.5))) + maxi(0,ceili(free * 0.15))
 	var pool := free + incoming
@@ -231,14 +256,6 @@ func on_day(current_year: int, current_month: int, day: int, rng: RandomNumberGe
 			break
 		_change_users(id,count)
 		pool -= count
-	var current_week := ceili(fmod(elapsed,20.0) / 5.0)
-	if current_week != week:
-		week = current_week
-		_weekly(attraction,rng)
-	if current_month != month:
-		month = current_month
-		_monthly(rng)
-	return cash
 
 func _weekly(attraction: float, rng: RandomNumberGenerator) -> void:
 	for id: String in active:
@@ -328,8 +345,11 @@ func _monthly(rng: RandomNumberGenerator) -> void:
 		if data.has("expiryDate") and elapsed >= _date(data.expiryDate):
 			if active[id].expired and elapsed >= _date(data.expiryDate) + data.postExpireOnMarketTime:
 				_remove(id)
-			else:
+				if licenses.has(id):
+					popup_requested.emit("Platform Off-market")
+			elif not active[id].expired:
 				active[id].expired = true
+				popup_requested.emit("'%s' No Longer Supported" % data.display)
 	_release_due(rng)
 	if replaying:
 		_replay_game("")
@@ -456,7 +476,7 @@ func discontinue_platform(id: String) -> int:
 	return platform.discontinue(ceili(elapsed))
 
 func snapshot() -> Dictionary:
-	var data := {"players":{},"custom":{}}
+	var data := {"players":{},"custom":{},"release_announced":release_announced}
 	for key: String in FIELDS:
 		data[key] = get(key)
 	for id: String in player_platforms:
@@ -478,3 +498,5 @@ func restore(data: Dictionary) -> void:
 		platform.restore(saved.players[id])
 		register_platform(platform)
 	catalog.merge(saved.custom)
+	release_announced = saved.release_announced
+	recalculate_attractiveness()
