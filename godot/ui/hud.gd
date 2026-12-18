@@ -3,6 +3,7 @@ extends Control
 signal action(id: String)
 signal speed_requested(speed: int)
 
+const Office = preload("res://ui/office_view.gd")
 const Session = preload("res://sim/session.gd")
 const ICONS = preload("res://assets/hud/hud_new_icons.png")
 const BORDERS = preload("res://assets/hud/hud_new_borders.png")
@@ -20,25 +21,38 @@ var _week: ColorRect
 var _speeds: Array[TextureButton] = []
 
 
-func bind(session: Session) -> void:
+var _office: Office
+var _floor_label: Label
+var _pending := 0.0
+var _hint: PanelContainer
+var _cooldown: Dictionary[String, float] = {}
+var _random := RandomNumberGenerator.new()
+
+
+func bind(session: Session, office: Office) -> void:
+	_office = office
+	session.finance.funds_changed.connect(_record_change)
 	_session = session
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var top := _bar(Rect2(88, 0, 1, 52), false)
+	top.scale = Vector2.ONE * (2.0 / 3.0)
+	top.offset_right = 640
+	top.offset_bottom = 52
 	_action(top, "menu", "Main Menu", Vector2(10, 9), Rect2(227, 455, 32, 32), Rect2(260, 455, 32, 32))
-	_cash = _metric(top, 54, Rect2(326, 455, 30, 27), "Click to view full report.")
+	_cash = _metric(top, 150, Rect2(326, 455, 30, 27), "Click to view full report.")
 	_cash.get_parent_control().gui_input.connect(_fund_input)
-	_reputation = _metric(top, 246, Rect2(293, 455, 32, 31), "Every point of Reputation is a potential sale of any game you release.")
-	_opinion = _metric(top, 438, Rect2(194, 455, 32, 32), "Your Opinion level. The lower the value, the more likely people are to pirate your games.")
-	var calendar := _image(top, Vector2(632, 1), Rect2(0, 0, 248, 54))
+	_reputation = _metric(top, 378, Rect2(293, 455, 32, 31), "Every point of Reputation is a potential sale of any game you release.")
+	_opinion = _metric(top, 606, Rect2(194, 455, 32, 32), "Your Opinion level. The lower the value, the more likely people are to pirate your games.")
+	var calendar := _image(top, Vector2(836, 5), Rect2(0, 0, 248, 54))
 	_date = _label(calendar, 0, 248)
 	_week = ColorRect.new()
 	_week.position = Vector2(12, 42)
 	_week.color = Color("98d971")
 	_week.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	calendar.add_child(_week)
-	var x := 904.0
+	var x := 1100.0
 	for speed in SPEED_ICONS.size():
 		var rect := SPEED_ICONS[speed]
 		var button := TextureButton.new()
@@ -51,7 +65,17 @@ func bind(session: Session) -> void:
 		_speeds.append(button)
 		top.add_child(button)
 		x += button.size.x + 14
+	_action(top, "hint", "Hint", Vector2(1480, 2), Rect2(964, 0, 44, 44), Rect2(650, 325, 44, 44))
+	_action(top, "up", "Floor up.", Vector2(1556, 2), Rect2(565, 390, 44, 44), Rect2(896, 65, 44, 44))
+	_floor_label = _label(_image(top, Vector2(1610, 5), Rect2(155, 445, 38, 38)), 0, 38)
+	_action(top, "down", "Floor down.", Vector2(1658, 2), Rect2(822, 130, 44, 44), Rect2(520, 435, 44, 44))
+	_action(top, "in", "Zoom In", Vector2(1734, 2), Rect2(0, 97, 85, 47), Rect2(0, 145, 85, 47))
+	_action(top, "out", "Zoom Out", Vector2(1830, 2), Rect2(86, 97, 85, 47), Rect2(0, 193, 85, 47))
 	var bottom := _bar(Rect2(90, 0, 1, 50), true)
+	bottom.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	bottom.size = Vector2(396, 50)
+	bottom.pivot_offset = Vector2(0, 50)
+	bottom.scale = top.scale
 	_socket(bottom, 18, "projects", "Projects", Vector2(302, 130), Vector2(376, 65))
 	_socket(bottom, 114, "staff", "Employees and Activities", Vector2(181, 55), Vector2(86, 162))
 	_socket(bottom, 210, "business", "Finances", Vector2(172, 120), Vector2(151, 185))
@@ -65,7 +89,11 @@ func _process(_delta: float) -> void:
 	var clock := _session.clock
 	_date.text = tr("YEAR/MONTH W WEEK").replace("YEAR", str(clock.year)).replace("MONTH", str(clock.month)).replace("WEEK", str(maxi(clock.week, 1)))
 	_week.size = Vector2(224.0 * (1.0 - fmod(clock.time, clock.DAYS_IN_WEEK) / clock.DAYS_IN_WEEK), 4)
-	_cash.text = "$%d" % roundi(_session.finance.funds)
+	_floor_label.text = str(_office.floor_number)
+	if _pending != 0:
+		_float_cash(_pending)
+		_pending = 0.0
+	_cash.text = _money(_session.finance.funds)
 	_cash.modulate = Color.SALMON if _session.finance.funds < 0 else Color.WHITE
 	_reputation.text = str(roundi(_session.market.reputation))
 	_opinion.text = str(roundi(_session.market.opinion))
@@ -138,10 +166,111 @@ func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Re
 		button.size = extent
 	button.position = pos
 	button.tooltip_text = tr(hint)
-	button.pressed.connect(action.emit.bind(id))
+	button.pressed.connect(_pressed.bind(id))
 	parent.add_child(button)
 
 
 func _socket(bar: Control, x: int, id: String, hint: String, normal: Vector2, hover: Vector2) -> void:
 	_image(bar, Vector2(x, 0), Rect2(0, 0, 70, 50), BORDERS)
-	_action(bar, id, hint, Vector2(x + 8, -5), Rect2(normal, Vector2(64, 64)), Rect2(hover, Vector2(64, 64)), Vector2(54, 54))
+	_action(bar, id, hint, Vector2(x + 3, -27), Rect2(normal, Vector2(64, 64)), Rect2(hover, Vector2(64, 64)), Vector2(64, 64))
+
+
+func _pressed(id: String) -> void:
+	match id:
+		"hint":
+			_toggle_hint()
+		"up", "down":
+			var highest := 1
+			for building: Dictionary in _session.office.buildings:
+				if building.owned:
+					highest = maxi(highest, building.levels.size())
+			_office.floor_number = clampi(_office.floor_number + (1 if id == "up" else -1), 1, highest)
+			_office.queue_redraw()
+		"in", "out":
+			_office.zoom = clampf(_office.zoom * (1.25 if id == "in" else 0.8), 0.25, 3.0)
+			_office.queue_redraw()
+		_:
+			action.emit(id)
+
+
+func _money(value: float) -> String:
+	var amount := absf(value)
+	var prefix := "-$" if value < 0 else "$"
+	for suffix: String in ["", "K", "M", "B"]:
+		if amount < 1000:
+			return prefix + str(snappedf(amount, 0.1)) + suffix
+		amount /= 1000.0
+	return prefix + str(snappedf(amount, 0.1)) + "T"
+
+
+func _record_change(amount: float, _balance: float) -> void:
+	_pending += amount
+
+
+func _float_cash(amount: float) -> void:
+	var label := _label(_cash.get_parent_control(), 0, 141)
+	label.text = _money(amount)
+	label.modulate = Color.SALMON if amount < 0 else Color("92e56b")
+	label.add_theme_font_size_override("font_size", 20)
+	var move := label.create_tween()
+	move.tween_method(func(t: float) -> void:
+		label.position = Vector2(sin(t * 4.0) * 10.0, 30 + t * 20.0)
+		label.modulate.a = minf(1.0, (2.5 - t) * 2.0)
+	, 0.0, 2.5, 2.5)
+	move.tween_callback(label.queue_free)
+
+
+func _toggle_hint() -> void:
+	if is_instance_valid(_hint):
+		_hint.queue_free()
+		return
+	var key := _pick_hint()
+	if key.is_empty():
+		return
+	_hint = PanelContainer.new()
+	_hint.position = Vector2(800, 50)
+	var message := Label.new()
+	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.custom_minimum_size.x = 400
+	message.text = tr(key).replace("LOAN", _money(_session.finance.loan))
+	_hint.add_child(message)
+	add_child(_hint)
+	_hint.create_tween().tween_callback(_hint.queue_free).set_delay(10.0)
+
+
+func _pick_hint() -> String:
+	var amenities := _session.office.amenities()
+	var employees := _session.staff.employees
+	var desks := _session.office.workstations()
+	var roles: Array[String] = []
+	var unassigned := false
+	for employee: Variant in employees.values():
+		roles.append(employee.role)
+		unassigned = unassigned or employee.desk < 0
+	var dev := _session.development
+	var engine_ready: bool = not dev.engines.owned.is_empty()
+	var choices := {
+		"NO_WORKPLACES_HINT": desks.is_empty(),
+		"REMAINING_LOAN_HINT": _session.finance.loan > 0,
+		"QA_REMINDER_HINT": dev.released.size() >= 2,
+		"NO_RESTROOMS_HINT": not amenities.has("toilet"),
+		"NO_WATER_DISPENSERS": not amenities.has("water_dispenser"),
+		"NO_GAME_ENGINES": not employees.is_empty() and not unassigned and not engine_ready,
+		"MAKE_YOUR_FIRST_GAME": engine_ready and dev.released.is_empty() and dev.active.is_empty(),
+		"HIRE_A_MANAGER": not roles.has("manager"),
+		"HIRE_A_DESIGNER": not roles.has("designer"),
+		"MANY_IDLE_EMPLOYEES": engine_ready and not dev.released.is_empty() and dev.active.is_empty() and dev.engines.active.is_empty() and not employees.is_empty(),
+		"HIRE_EMPLOYEES": not desks.is_empty() and employees.is_empty(),
+		"ASSIGN_TO_WORKPLACES": unassigned,
+		"MANUFACTURERS_HINT_1": true,
+		"PLATFORM_MIGRATION_HINT_1": true,
+		"FEATURE_SELECTION_HINT_1": true,
+	}
+	var now := Time.get_ticks_msec() / 1000.0
+	for key: String in choices:
+		if choices[key] and now >= _cooldown.get(key, 0.0):
+			_cooldown[key] = now + 30.0
+			if key.ends_with("_1") or key == "REMAINING_LOAN_HINT":
+				return key
+			return key + "_%d" % _random.randi_range(1, 2)
+	return ""
