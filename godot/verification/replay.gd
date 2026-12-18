@@ -204,7 +204,11 @@ func _dismiss() -> void:
 		if title.is_empty():
 			errors.append("无弹窗时暂停，帧 %d" % frame)
 			return
-		rows.append(["popup", title] if frame == 0 else ["choice", frame, title, 1])
+		if frame == 0:
+			rows.append(["popup", title])
+		else:
+			var clock := session.clock
+			rows.append(["choice", frame, title, 1, clock.time, clock.real_speed, clock.simulated_time])
 		session.confirm_popup()
 		if session.popup == title and session.clock.paused:
 			errors.append("弹窗未关闭 " + title)
