@@ -74,11 +74,42 @@ function love.run()
     events:addFunctionReceiver(listener,function()
         record("day",timeline:getTime(),timeline:getDay(),studio:getFunds())
     end,timeline.EVENTS.NEW_DAY)
-    timeline:resume()
+    record("naming",frameController.allFrames[frameController:getFrameCount()]:getTitle())
+    studio:createNameConfirmationPopup("Prowfish")
+    frameController.allFrames[frameController:getFrameCount()]:getButtons()[1]:onClick(0,0,gui.mouseKeys.LEFT)
+    record("studio",studio:getName(),frameController:getFrameCount(),timeline:isPaused())
     if timeline:getSpeed() ~= 1 then timeline:setSpeed(1) end
     for i=1,120 do timeline:progress(1/60) end
     record("progress",timeline:getTime(),timeline:getPassedTime(),studio:getFunds(),timeline:isPaused(),timeline:getSpeed())
     events:removeFunctionReceiver(listener,timeline.EVENTS.NEW_DAY)
+    local function confirmPopup()
+        local frame = frameController.allFrames[frameController:getFrameCount()]
+        record("popup",frame:getTitle())
+        local buttons = frame:getButtons()
+        assert(#buttons==1)
+        buttons[1]:onClick(0,0,gui.mouseKeys.LEFT)
+    end
+    while timeline:isPaused() do confirmPopup() end
+    record("remaining",frameController:getFrameCount(),timeline:isPaused())
+    timeline:setSpeed(0)
     love.filesystem.load("save_probe.lua")()
+    math.randomseed(os.time())
+    love.math.setRandomSeed(os.time())
+    studio:changeLoan(50000)
+    record("loan",studio:getFunds(),studio:getLoan(),studio.financeHistory:getValue(nil,"loans"))
+    timeline:setSpeed(1)
+    for i=1,3400 do
+        local month = timeline:getMonth()
+        love.update(1/60)
+        if month ~= timeline:getMonth() then
+            record("month",month,studio:getFunds(),studio:getMonthlyCostAmount(),studio.financeHistory:getValue(month,"loans"))
+        end
+        while timeline:isPaused() do confirmPopup() end
+    end
+    record("end",timeline:getTime(),studio:getFunds(),studio:getLoan(),timeline:getMonth())
+    assert(timeline:getMonth()==3)
+    game.returnToMainMenu()
+    record("menu",game.curGametype==nil,game.worldObject==nil)
+    game.quit()
     record("complete")
 end
