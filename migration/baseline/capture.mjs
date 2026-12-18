@@ -3,7 +3,8 @@ import { join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 
 const screens = process.argv[3] === "--screens"
-if (process.argv.length !== (screens ? 4 : 3)) throw Error("用法 node migration/baseline/capture.mjs 输出目录 [--screens]")
+const projects = process.argv[3] === "--projects"
+if (process.argv.length !== (screens || projects ? 4 : 3)) throw Error("用法 node migration/baseline/capture.mjs 输出目录 [--screens | --projects]")
 const output = resolve(process.argv[2])
 const root = resolve(import.meta.dirname, "../..")
 const source = join(root, "standalone")
@@ -18,6 +19,7 @@ const extension = read(join(import.meta.dirname, "extend.lua"))
 const platformProbe = read(join(import.meta.dirname, "platform.lua"))
 const inputProbe = read(join(import.meta.dirname, "platform-input.lua"))
 const bribeProbe = read(join(import.meta.dirname, "bribes.lua"))
+const projectProbe = projects ? read(join(import.meta.dirname, "rival-projects.lua")) : ""
 const conf = read(join(probes, "conf.lua")).replace("record(\"config\",", `
 local historicalRecord = record
 function record(...)
@@ -85,7 +87,8 @@ try {
   cpSync(join(source, "project"), project, { recursive: true })
   for (const name of ["main.lua", "conf.lua"]) renameSync(join(project, name), join(project, "original_" + name))
   writeFileSync(join(project, "main.lua"), main
-    .replace("mode:begin()", () => 'do\n' + inputProbe + '\nend\ndo\n' + bribeProbe + '\nend\n    mode:begin()')
+    .replace("mode:begin()", () => [inputProbe, bribeProbe, projectProbe].filter(Boolean)
+      .map(probe => 'do\n' + probe + '\nend\n').join("") + '    mode:begin()')
     .replace('record("world",', () => 'do\n' + platformProbe + '\nend\n    record("world",')
     .replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
   writeFileSync(join(project, "conf.lua"), conf)
@@ -93,6 +96,7 @@ try {
   const traces = { trace: run("project"), restart: run("restart") }
   const rowsFrom = suffix => read(platformLog + suffix).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
   traces.platform = rowsFrom("")
+  if (projects) traces["rival-projects"] = rowsFrom(".projects")
   traces["platform-input"] = rowsFrom(".input").map(([time, rating, theme, genre, ...ids]) => [time, rating, theme, genre, ids])
   traces["platform-daily"] = rowsFrom(".daily")
   traces.bribes = rowsFrom(".bribes").map(([day, company_id, reviewer_id, index, draw, project, player_known, already_revealed, before, after, revealed]) =>
