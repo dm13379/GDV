@@ -1,6 +1,8 @@
 extends RefCounted
 
 signal event(kind: String, company_id: String, payload: Dictionary)
+signal bribe_checked(day: float, company_id: String, project: bool, already_revealed: bool,
+		reviewer: String, player_known: bool, before: float, after: float, revealed: bool)
 
 const Staff = preload("res://sim/market/rivals/staff.gd")
 const Projects = preload("res://sim/market/rivals/projects.gd")
@@ -13,6 +15,7 @@ var companies: Dictionary = {}
 var player: Dictionary = {"reputation": 0.0, "funds": 0.0, "suspicion": 0.0}
 var platforms: RefCounted
 var press: Press
+var bribe_draw: Callable
 var rng := RandomNumberGenerator.new()
 var job_seekers: Array = []
 var _day := 0.0
@@ -55,7 +58,7 @@ func _create(id: String, generated: bool) -> Dictionary:
 		"anger": 0.0, "intimidation": 0.0, "relationship": 0.0, "total_anger": 0.0,
 		"restore_cooldown": 0, "threat_time": -1.0, "threatened": false, "hostile": false,
 		"introduced": false, "annoyed": false, "games": [], "project": {}, "offices": [],
-		"slander_anger": 0.0, "stealing_anger": 0.0, "known_bribe_chances": {},
+		"slander_anger": 0.0, "stealing_anger": 0.0, "known_bribe_chances": {}, "bribe_revealed": false,
 		"asset_cost": 0.0, "base_buyout": 0.0, "days_left": 0, "genre_mastery": {}, "theme_mastery": {}
 	}
 	if generated:
@@ -172,14 +175,7 @@ func on_month(day: float, random: RandomNumberGenerator) -> void:
 				event.emit("bankruptcy", c.id, {"days": c.days_left})
 			elif not c.project.is_empty() and c.project.ready:
 				event.emit("rival_release", c.id, Projects.release(c, day, platforms))
-		if not c.project.is_empty() and c.known_bribe_chances.is_empty():
-			var reviewer: String = Press.REVIEWERS.keys()[rng.randi_range(0, Press.REVIEWERS.size() - 1)]
-			# reviewers.lua 中 IGM 的每月曝光率引用 GamesBomb 的概率。
-			var media: Dictionary = Press.REVIEWERS["reviewer_2" if reviewer == "reviewer_3" else reviewer]
-			if not press.known_chances.has(reviewer) and media.reveal / 15.0 > rng.randf_range(0, 100):
-				c.known_bribe_chances[reviewer] = true
-				c.reputation *= 0.85
-				event.emit("rival_bribe_revealed", c.id, {"reviewer": reviewer})
+		_monthly_bribe(c)
 	if _cooldown > 0:
 		_cooldown -= 1
 	elif not _defunct.is_empty():
@@ -187,6 +183,33 @@ func on_month(day: float, random: RandomNumberGenerator) -> void:
 		if not companies.has(id):
 			var c := _create(id, true)
 			event.emit("new_rival", id, {"name": c.name})
+
+
+func _monthly_bribe(c: Dictionary) -> void:
+	var before: float = c.reputation
+	var already_revealed: bool = c.bribe_revealed
+	var project: bool = not c.project.is_empty()
+	var reviewer := ""
+	var known := false
+	if project and not already_revealed:
+		var index := rng.randi_range(1, Press.REVIEWERS.size())
+		if bribe_draw.is_valid():
+			index = bribe_draw.call(_day, c.id, "reviewer_index", index)
+		reviewer = Press.REVIEWERS.keys()[index - 1]
+		known = press.known_chances.has(reviewer)
+		if not known:
+			# math.randomf(0, 100) 的上界不含 100。
+			var roll := rng.randi() * (100.0 / 4294967296.0)
+			if bribe_draw.is_valid():
+				roll = bribe_draw.call(_day, c.id, "roll", roll)
+			# reviewers.lua 中 IGM 的每月曝光率引用 GamesBomb 的概率。
+			var media: Dictionary = Press.REVIEWERS["reviewer_2" if reviewer == "reviewer_3" else reviewer]
+			if media.reveal / 15.0 > roll:
+				c.known_bribe_chances[reviewer] = true
+				c.bribe_revealed = true
+				c.reputation -= before * 0.15
+				event.emit("rival_bribe_revealed", c.id, {"reviewer": reviewer})
+	bribe_checked.emit(_day, c.id, project, already_revealed, reviewer, known, before, c.reputation, c.bribe_revealed)
 
 
 func active_games() -> Array[Dictionary]:
