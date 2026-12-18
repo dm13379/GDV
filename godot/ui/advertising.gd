@@ -22,12 +22,12 @@ func bind(session: Session) -> void:
 	add_child(_body)
 	_message.modulate = Color("#ffc373")
 	var current: Dictionary = session.development.active
-	if not current.is_empty():
+	if not current.is_empty() and not current.get("contractor") and not current.get("publisher"):
 		_games.append(current)
 		_selection.add_item("%s   •   %s" % [current.name, tr("In development")])
 	for id: int in session.market.products:
 		var product = session.market.products[id]
-		if product.active:
+		if product.active and not product.game.get("contractor") and not product.game.get("publisher"):
 			_games.append(product.game)
 			_selection.add_item("%s   •   $%.2f   •   %s %d   •   %s %.1f" % [
 				product.game.name, product.game.price, tr("Sales"), product.total_sales,
@@ -102,10 +102,18 @@ func _quantity(title: String, low: int, high: int, step: int, initial: int) -> S
 	return box
 
 
-func _charge(cost: float, success: String) -> void:
+func _started(kind: String) -> void:
+	_session.dispatch("advertisement.EVENTS.STARTED_ADVERTISEMENT", {
+		"project_id": _game.id, "released": _released, "advertisement": kind
+	})
+
+
+func _charge(cost: float, success: String, kind: String) -> void:
 	if cost < 0:
 		_message.text = tr("Campaign unavailable.")
 		return
+	if not kind.is_empty():
+		_started(kind)
 	if cost > 0:
 		_session.finance.post(-cost, "marketing")
 		_game.money_spent = _game.get("money_spent", 0.0) + cost
@@ -132,7 +140,7 @@ func _mass() -> void:
 	var rounds := _quantity(tr("Rounds"), 1, 5, 1, 1)
 	var confirm := _button(_body, tr("Confirm"), func() -> void:
 		_charge(ads.start(_game.id, _chosen, budget.value / 100, int(rounds.value),
-			clock.year, clock.time, int(_session.finance.funds)), tr("Campaign Started"))
+			clock.year, clock.time, int(_session.finance.funds)), tr("Campaign Started"), "mass_advertisement")
 		_mass())
 	var refresh := func(_value: float = 0.0) -> void:
 		_quote(confirm, ads.quote(_chosen, budget.value / 100, int(rounds.value), clock.year))
@@ -163,7 +171,7 @@ func _shill() -> void:
 	var confirm := _button(_body, tr("Confirm"), func() -> void:
 		_charge(shilling.start(_game, _chosen, int(intensity.value), int(duration.value),
 			clock.year, clock.month, clock.time, platforms.platform_users,
-			platforms.max_game_scale(), _session.finance.funds), tr("Shilling Started"))
+			platforms.max_game_scale(), _session.finance.funds), tr("Shilling Started"), "shilling")
 		_shill())
 	var refresh := func(_value: float = 0.0) -> void:
 		_quote(confirm, shilling.quote(_chosen, int(intensity.value), int(duration.value),
@@ -191,8 +199,9 @@ func _videos() -> void:
 		return
 	var prices := {}
 	var confirm := _button(_body, tr("Confirm"), func() -> void:
+		var kind := "" if videos.active(_game.id) else "lets_plays"
 		_charge(videos.start(_game, _chosen, completion, _verdict(),
-			_session.market.platforms.max_game_scale(), int(_session.finance.funds)), tr("Playthrough videos"))
+			_session.market.platforms.max_game_scale(), int(_session.finance.funds)), tr("Playthrough videos"), kind)
 		_mass())
 	var refresh := func() -> void:
 		var total := 0
@@ -214,6 +223,7 @@ func _press() -> void:
 	var press := ads.press
 	_button(_body, tr("Post screenshots"), func() -> void:
 		if ads.post_screenshots(_game, _session.clock.time, _verdict()):
+			_started("screenshots")
 			_message.text = tr("Screenshots posted")
 			_press()).disabled = ads.screenshots.has(_game.id)
 	var amount := _quantity(tr("Bribe"), 1000, 15000, 100, 1000)
@@ -228,15 +238,17 @@ func _press() -> void:
 		if not question.is_empty():
 			_interview(key, question)
 			continue
-		_button(row, tr("Invite for interview"), func() -> void:
-			var sent := press.invite(_game, key, _session.clock.time, _session.rng)
-			_message.text = tr("Invitation Sent") if sent else tr("Unavailable"))
+		if "interviews" not in _session.campaign.config.restrictions:
+			_button(row, tr("Invite for interview"), func() -> void:
+				var sent := press.invite(_game, key, _session.clock.time, _session.rng)
+				_message.text = tr("Invitation Sent") if sent else tr("Unavailable"))
 		_button(row, tr("Offer bribe"), func() -> void:
 			var result := press.bribe(_game, key, int(amount.value), int(_session.finance.funds), _session.rng)
 			if result.is_empty():
 				_message.text = tr("Unavailable")
 			else:
-				_charge(result.cost, tr("Accepted") if result.accepted else tr("Declined")))
+				_charge(result.cost, tr("Accepted") if result.accepted else tr("Declined"), "bribe")
+				_session.dispatch("studio.EVENTS.OFFERED_BRIBE", result))
 
 
 func _interview(key: String, question: Dictionary) -> void:
@@ -267,5 +279,6 @@ func _interview(key: String, question: Dictionary) -> void:
 func _interview_result(result: Dictionary) -> void:
 	if result.get("type") == "interview_finished":
 		_session.market.reputation += result.reputation_gain
+		_session.dispatch("interview.EVENTS.FINISHED", result)
 		_message.text = tr("Interview finished")
 	_press()
