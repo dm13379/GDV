@@ -11,7 +11,7 @@ const DIRECTIONS := [1, 2, 4, 8]
 static func create(name: String) -> Dictionary:
 	return {
 		"id": name, "x": 0, "y": 0, "rotation": 1, "playerOwned": false,
-		"cost": 1000, "floorCost": 20000, "floors": 3, "expandable": {},
+		"cost": 1000, "floorCost": 20000, "floors": 3, "level": 1, "expandable": {},
 		"tiles": [], "objects": [], "roofObjects": []
 	}
 
@@ -31,13 +31,14 @@ static func _offset(kind: String, orientation: int) -> Vector2i:
 
 static func place(source: Dictionary, pos: Vector2i, turns: int) -> Dictionary:
 	var result := source.duplicate(true)
+	result.merge(create(source.id))
 	turns = posmod(turns, 4)
-	var old_turn := DIRECTIONS.find(source.rotation)
+	var old_turn := DIRECTIONS.find(result.rotation)
 	var new_turn := (old_turn + turns) % 4
 	result.rotation = DIRECTIONS[new_turn]
 	result.x = pos.x
 	result.y = pos.y
-	var origin := _rotate(Vector2i(source.x, source.y), turns)
+	var origin := Vector2i.ZERO
 	for index in result.tiles.size():
 		var tile: Dictionary = result.tiles[index]
 		var point := _rotate(Vector2i(tile.x, tile.y), turns)
@@ -98,20 +99,46 @@ static func paint(data: Dictionary, mode: int, pos: Vector2i, value: Variant, tu
 		if mode == 1 and erase:
 			_paint_tile(data, mode, pos + EDGES[side], 0, (side + 2) % 4)
 		return
-	var items: Array = data.objects if mode == 2 else data.roofObjects
-	var unit := 1 if mode == 2 else 48
-	var entrance: bool = mode == 2 and value == "door"
+	if mode == 4:
+		roof_object(data, pos * 48, str(value), side, erase)
+		return
+	var items: Array = data.objects
+	var entrance: bool = value == "door"
 	for index in range(items.size() - 1, -1, -1):
 		var existing: Dictionary = items[index]
-		if Vector2i(existing.x, existing.y) / unit == pos:
+		if Vector2i(existing.x, existing.y) == pos:
 			items.remove_at(index)
 		elif existing.get("main", false):
 			entrance = false
 	if not erase:
-		var item := {"class": value, "rotation": DIRECTIONS[side], "x": pos.x * unit, "y": pos.y * unit}
+		var item := {"class": value, "rotation": DIRECTIONS[side], "x": pos.x, "y": pos.y}
 		if entrance:
 			item.main = true
 		items.append(item)
+
+
+static func roof_object(data: Dictionary, position: Vector2i, value: String, turns: int, erase: bool) -> void:
+	var items: Array = data.roofObjects
+	var nearest := -1
+	var distance := INF
+	for index in items.size():
+		var item: Dictionary = items[index]
+		var point := Vector2i(item.x, item.y)
+		if point / 48 != position / 48:
+			continue
+		var squared := point.distance_squared_to(position)
+		if squared < distance:
+			nearest = index
+			distance = squared
+	if erase:
+		if nearest >= 0:
+			items.remove_at(nearest)
+		return
+	var decoration := {"class": value, "rotation": DIRECTIONS[posmod(turns, 4)], "x": position.x, "y": position.y}
+	if distance == 0:
+		items[nearest] = decoration
+	else:
+		items.append(decoration)
 
 
 static func problem(data: Dictionary) -> String:
