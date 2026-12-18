@@ -6,11 +6,13 @@ const Staff = preload("res://sim/market/rivals/staff.gd")
 const Projects = preload("res://sim/market/rivals/projects.gd")
 const Slander = preload("res://sim/market/rivals/slander.gd")
 const Objects = preload("res://sim/office/catalog.gd")
+const Press = preload("res://sim/market/ads/press.gd")
 
 var catalog: Dictionary = preload("res://sim/market/rivals/catalog.json").data
 var companies: Dictionary = {}
 var player: Dictionary = {"reputation": 0.0, "funds": 0.0, "suspicion": 0.0}
 var platforms: RefCounted
+var press: Press
 var rng := RandomNumberGenerator.new()
 var job_seekers: Array = []
 var _day := 0.0
@@ -53,6 +55,7 @@ func _create(id: String, generated: bool) -> Dictionary:
 		"anger": 0.0, "intimidation": 0.0, "relationship": 0.0, "total_anger": 0.0,
 		"restore_cooldown": 0, "threat_time": -1.0, "threatened": false, "hostile": false,
 		"introduced": false, "annoyed": false, "games": [], "project": {}, "offices": [],
+		"slander_anger": 0.0, "stealing_anger": 0.0, "known_bribe_chances": {},
 		"asset_cost": 0.0, "base_buyout": 0.0, "days_left": 0, "genre_mastery": {}, "theme_mastery": {}
 	}
 	if generated:
@@ -133,6 +136,8 @@ func on_week(day: float, player_reputation: float, random: RandomNumberGenerator
 			continue
 		var cfg: Dictionary = c.get("config", catalog.companies[c.id])
 		for notice: Dictionary in Slander.on_week(c, cfg, catalog.slander, player, day, rng):
+			if notice.kind == "player_slander" and notice.found:
+				c.slander_anger += 1.0
 			if notice.kind == "player_slander" and notice.success:
 				for emp: Dictionary in c.staff.duplicate():
 					if not emp.ceo and emp.hire_reputation - player.reputation > 1000 + emp.hire_reputation * 0.2:
@@ -165,8 +170,16 @@ func on_month(day: float, random: RandomNumberGenerator) -> void:
 			if not had_money:
 				c.days_left = 20
 				event.emit("bankruptcy", c.id, {"days": c.days_left})
-			elif c.project.get("finished", false):
-				event.emit("rival_release", c.id, Projects.release(c, day))
+			elif not c.project.is_empty() and c.project.ready:
+				event.emit("rival_release", c.id, Projects.release(c, day, platforms))
+		if not c.project.is_empty() and c.known_bribe_chances.is_empty():
+			var reviewer: String = Press.REVIEWERS.keys()[rng.randi_range(0, Press.REVIEWERS.size() - 1)]
+			# reviewers.lua 中 IGM 的每月曝光率引用 GamesBomb 的概率。
+			var media: Dictionary = Press.REVIEWERS["reviewer_2" if reviewer == "reviewer_3" else reviewer]
+			if not press.known_chances.has(reviewer) and media.reveal / 15.0 > rng.randf_range(0, 100):
+				c.known_bribe_chances[reviewer] = true
+				c.reputation *= 0.85
+				event.emit("rival_bribe_revealed", c.id, {"reviewer": reviewer})
 	if _cooldown > 0:
 		_cooldown -= 1
 	elif not _defunct.is_empty():
@@ -205,6 +218,55 @@ func reconsider(id: String) -> bool:
 
 func offer(id: String, employee_id: String) -> bool:
 	return companies.has(id) and Staff.offer(companies[id], employee_id, _day, rng)
+
+
+func negotiate(id: String, choice: String, staff: RefCounted, day: float, random: RandomNumberGenerator, bankrupt: bool) -> String:
+	if not companies.has(id):
+		return ""
+	return Staff.negotiate(companies[id], catalog.companies[id], choice, staff, day, random, bankrupt)
+
+
+func call_context(id: String) -> Dictionary:
+	var c: Dictionary = companies[id]
+	var speaker: String = c.name
+	for employee: Dictionary in c.staff:
+		if employee.ceo:
+			speaker = employee.full_name
+			break
+	var reviewers: Array[Dictionary] = []
+	for reviewer: Dictionary in press.reviewers():
+		if not reviewer.known:
+			reviewer.known = c.known_bribe_chances.has(reviewer.id)
+			reviewers.append(reviewer)
+	return {"speaker": speaker, "rival_name": c.name, "relationship": c.relationship,
+		"hostile": c.hostile or c.relationship < 0, "knows_slander": c.knows_slander,
+		"slander_anger": c.slander_anger, "stealing_anger": c.stealing_anger, "reviewers": reviewers}
+
+
+func call_effect(id: String, effect: String, details: Dictionary = {}) -> bool:
+	if not companies.has(id):
+		return false
+	var c: Dictionary = companies[id]
+	match effect:
+		"sue":
+			return sue(id)
+		"annoyed":
+			c.annoyed = true
+		"introduced":
+			c.introduced = true
+		"insult_and_hang_up":
+			c.anger = minf(200, c.anger + 10)
+			c.total_anger += 10
+			c.restore_cooldown += 30
+			c.intimidation = minf(200, c.intimidation + 4)
+			c.relationship = maxf(-100, c.relationship - 3)
+		"asked_about_bribe":
+			if c.known_bribe_chances.has(details.id):
+				press.known_chances[details.id] = true
+			event.emit("asked_about_bribe", id, details)
+		_:
+			return false
+	return true
 
 
 func call_ceo(id: String) -> String:
