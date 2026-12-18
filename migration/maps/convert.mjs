@@ -1,4 +1,5 @@
 import { inflateSync } from 'node:zlib'
+import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 
 function readMap(file) {
@@ -104,10 +105,29 @@ function place(p) {
 
 const dest = 'godot/sim/office/maps'
 mkdirSync(dest, {recursive:true})
-for (const filename of readdirSync('standalone/project/maps')) {
+const buildingsByIndex = []
+const maps = readdirSync('standalone/project/maps').map(filename => {
   const map = readMap('standalone/project/maps/'+filename)
   map.prefabs = map.prefabs.map(place)
-  map.tiles = {...map.tiles}
+  for (const prefab of map.prefabs) {
+    const byIndex = new Map(prefab.tiles.map(tile => [tile.y * (map.width + 1) + tile.x, tile]))
+    buildingsByIndex.push({prefab, byIndex})
+  }
+  return {filename, map}
+})
+
+// setTileIndexes iterates a table keyed by grid index. Its order breaks placement ties.
+const input = buildingsByIndex.map(({byIndex}) => [...byIndex.keys()].join(',')).join('\n')
+const orders = execFileSync(process.env.SystemRoot + '/SysWOW64/WindowsPowerShell/v1.0/powershell.exe',
+  ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'migration/maps/order.ps1'],
+  {input, encoding:'utf8'}).trim().split(/\r?\n/)
+if (orders.length !== buildingsByIndex.length) throw Error('Missing building tile order')
+for (const [i, {prefab, byIndex}] of buildingsByIndex.entries()) {
+  const keys = orders[i].split(',').map(Number)
+  if (keys.length !== byIndex.size || keys.some(k => !byIndex.has(k))) throw Error(prefab.id)
+  prefab.tiles = keys.map(k => byIndex.get(k))
+}
+for (const {filename,map} of maps) {
   const literal = JSON.stringify(map).replaceAll('"INF"','INF')
     .replace(/"expandable":\{[^}]*\}/g, s => s.replace(/"(\d+)":/g,'$1:'))
     .replaceAll('},{','},\n{')
