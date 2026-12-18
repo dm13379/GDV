@@ -1,0 +1,162 @@
+extends RefCounted
+
+const Recruitment = preload("res://sim/staff/recruitment.gd")
+const BOOSTS := {
+	"development": {"vision": 0.25, "intelligence": 0.25},
+	"software": {"intelligence": 0.5},
+	"sound": {"vision": 0.5},
+	"graphics": {"vision": 0.5},
+	"concept": {"vision": 0.5},
+	"management": {"vision": 0.25, "charisma": 0.25},
+	"writing": {"vision": 0.4, "intelligence": 0.25},
+	"teamwork": {"charisma": 0.2},
+	"testing": {"vision": 0.2, "intelligence": 0.2}
+}
+const WITHOUT_MASTERY := {"development": 1.0, "teamwork": 0.2, "testing": 0.2}
+
+var id: int
+var full_name: String
+var role: String
+var salary: int
+var base_salary: float
+var salary_multiplier: float
+var salary_offset: float
+var difficulty_salary: float
+var funds: int
+var age: int
+var female: bool
+var drive: float
+var denied_raises: int
+var player: bool
+var level: int
+var team: int
+var desk: int = -1
+var skills: Dictionary
+var attributes: Dictionary
+var experience: float
+var skill_experience: Dictionary
+var attribute_points: int
+var interests: Array
+var knowledge: Dictionary
+var grumpiness: float
+var days_without_vacation: float
+var learning_speed: float
+
+func setup(person_id: int, config: Dictionary) -> void:
+	id = person_id
+	full_name = config.full_name
+	role = config.role
+	player = config.get("player", false)
+	level = config.get("level", 1)
+	team = config.get("team", 0)
+	desk = config.get("desk", -1)
+	funds = config.get("funds", 0)
+	age = config.get("age", 0)
+	female = config.get("female", false)
+	drive = config.get("drive", 100.0)
+	denied_raises = config.get("denied_raises", 0)
+	skills = config.get("skills", {}).duplicate()
+	attributes = config.get("attributes", {}).duplicate()
+	skill_experience = config.get("skill_experience", {}).duplicate()
+	for skill: String in BOOSTS:
+		skills.get_or_add(skill, 0)
+		skill_experience.get_or_add(skill, 0.0)
+	for key: String in ["vision", "intelligence", "charisma", "speed"]:
+		attributes.get_or_add(key, 0)
+	experience = config.get("experience", 0.0)
+	attribute_points = config.get("attribute_points", 0)
+	learning_speed = config.get("learning_speed", 3.0 if player else 1.0)
+	interests = config.get("interests", []).duplicate(true)
+	knowledge = config.get("knowledge", {}).duplicate(true)
+	grumpiness = config.get("grumpiness", 0.0)
+	days_without_vacation = config.get("days_without_vacation", 0.0)
+	base_salary = config.get("base_salary", 0.0)
+	salary_multiplier = config.get("salary_multiplier", 1.0)
+	salary_offset = config.get("salary_offset", 0.0)
+	difficulty_salary = config.get("difficulty_salary", 1.0)
+	salary = config.salary if config.has("salary") else new_salary()
+
+func snapshot() -> Dictionary:
+	return {
+		"id": id, "full_name": full_name, "role": role, "player": player,
+		"level": level, "team": team, "desk": desk, "age": age, "female": female,
+		"funds": funds, "drive": drive, "denied_raises": denied_raises,
+		"skills": skills.duplicate(), "attributes": attributes.duplicate(),
+		"skill_experience": skill_experience.duplicate(), "experience": experience,
+		"attribute_points": attribute_points, "learning_speed": learning_speed,
+		"interests": interests.duplicate(true), "knowledge": knowledge.duplicate(true),
+		"grumpiness": grumpiness, "days_without_vacation": days_without_vacation,
+		"salary": salary, "base_salary": base_salary, "salary_multiplier": salary_multiplier,
+		"salary_offset": salary_offset, "difficulty_salary": difficulty_salary
+	}
+
+func restore(data: Dictionary) -> void:
+	setup(data.id, data)
+
+func new_salary() -> int:
+	if player:
+		return 0
+	var main: String = Recruitment.MAIN_SKILL.get(role, "development")
+	var skill_factor := minf(25600.0, pow(maxi(1, skills[main] - 7), 2))
+	var variable := (75 * level + skill_factor + 15 * int(skills.development)) * salary_multiplier * 0.8
+	return roundi((variable + base_salary + salary_offset) / 5.0 * difficulty_salary) * 5
+
+func add_drive(amount: float) -> void:
+	drive = clampf(drive + amount, 0.0, maxf(0.0, 100.0 - denied_raises * 10))
+
+func drive_modifier() -> float:
+	return 1.0 + (drive - 50.0) / 50.0 * (0.4 if drive < 50.0 else 0.3)
+
+func skill_boost(skill: String) -> float:
+	var bonus := minf(1.0, skills[skill] / 100.0) * float(WITHOUT_MASTERY.get(skill, 2.25))
+	for key: String in BOOSTS[skill]:
+		bonus += attributes[key] / 10.0 * BOOSTS[skill][key]
+	return 1.0 + bonus
+
+func efficiency(skill: String) -> float:
+	var speed := 1.0 + float(attributes.speed) / 10.0 * 0.5
+	return speed * skill_boost("development") * skill_boost(skill) * drive_modifier()
+
+func increase_attribute(key: String) -> bool:
+	if attribute_points <= 0 or not attributes.has(key) or attributes[key] >= 10:
+		return false
+	attribute_points -= 1
+	attributes[key] += 1
+	return true
+
+func max_skill_level(_skill: String) -> int:
+	return 80 if role == "jackofalltrades" else 100
+
+func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: String = "") -> void:
+	if not (WITHOUT_MASTERY.has(skill) and skills[skill] >= max_skill_level(skill)):
+		if team_size > 1 and skill not in ["development", "teamwork"] and task_id not in ["practice_skill", "research_task"]:
+			var coworkers := team_size - 1
+			var rate := minf(1.0, 0.5 + 0.1 * coworkers) + maxf(0.0, (coworkers - 5) * 0.02)
+			if skills.teamwork < max_skill_level("teamwork"):
+				_progress("teamwork", amount * 0.6 * minf(rate, 1.2))
+		_progress(skill, amount)
+	if level == 10:
+		return
+	experience += amount / 5.0
+	while level < 10:
+		var required := ceilf((-200.0 + pow(300.0 * (level + 1), 1.4)) / 50.0) * 50.0
+		if experience <= required:
+			break
+		experience -= required
+		level += 1
+		attribute_points += 1
+	if level == 10:
+		experience = 0.0
+
+func _progress(skill: String, amount: float) -> void:
+	var remaining := amount * (Recruitment.modifier(role, skill) * learning_speed)
+	while remaining > 0.0:
+		var required := ceilf((50.0 + pow(10.0 * mini(100, skills[skill]), 1.4)) / 10.0) * 10.0
+		var needed := required - float(skill_experience[skill])
+		# skills:progressSkill upgrades only after exceeding the threshold.
+		if remaining <= needed:
+			skill_experience[skill] += remaining
+			break
+		remaining -= needed
+		skill_experience[skill] = 0.0
+		skills[skill] += 1
