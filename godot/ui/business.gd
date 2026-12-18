@@ -75,6 +75,16 @@ func open_platforms() -> void:
 	if not tabs.is_tab_hidden(1):
 		tabs.current_tab = 1
 
+func open_rivals() -> void:
+	if not tabs.is_tab_hidden(3):
+		tabs.current_tab = 3
+
+func open_conventions() -> void:
+	tabs.current_tab = 5
+	var event_tabs: TabBar = content.get_child(0).get("tabs")
+	if not event_tabs.is_tab_disabled(1):
+		event_tabs.current_tab = 1
+
 func _update_balance() -> void:
 	balance.text = tr("Funds: FUNDS").replace("FUNDS", _cash(studio.finance.funds))
 
