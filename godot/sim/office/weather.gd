@@ -20,6 +20,43 @@ var delay := 0.0
 var hold := 0.0
 var flash := 0.0
 var _restored := false
+var puddles: Dictionary[Vector2i, Vector3] = {}
+var puddle_time := 0.0
+var _buildings: Array[Dictionary]
+var _region := Rect2i()
+
+
+func set_region(buildings: Array[Dictionary], map_size: Vector2i) -> void:
+	_buildings = buildings
+	var bounds := Rect2i()
+	for building in buildings:
+		for cell: Vector2i in building.levels[0].tiles:
+			var tile := Rect2i(cell, Vector2i.ONE)
+			bounds = bounds.merge(tile) if bounds.has_area() else tile
+	_region = bounds.grow(5).intersection(Rect2i(Vector2i.ONE, map_size))
+
+
+func _puddles(delta: float, step: float) -> void:
+	for cell: Vector2i in puddles.keys():
+		var puddle := puddles[cell]
+		puddle.z = clampf(puddle.z + step * (0.05 if intensity > 0 else -0.01), 0, 1)
+		if puddle.z <= 0:
+			puddles.erase(cell)
+		else:
+			puddles[cell] = puddle
+	if puddles.size() >= 400 or not _region.has_area():
+		return
+	puddle_time += delta * intensity
+	if puddle_time <= 0.5:
+		return
+	puddle_time -= 0.5
+	var pos := Vector2i(rng.randi_range(_region.position.x, _region.end.x - 1), rng.randi_range(_region.position.y, _region.end.y - 1))
+	if puddles.has(pos):
+		return
+	for building in _buildings:
+		if building.levels[0].tiles.has(pos):
+			return
+	puddles[pos] = Vector3(rng.randi_range(0, 360), rng.randi_range(1, 3), 0)
 
 
 func bind(clock: Calendar, seed_value: int) -> void:
@@ -48,7 +85,11 @@ func _week() -> void:
 
 
 func _advance(delta: float, step: float) -> void:
-	if target == 0 or step <= 0:
+	if step <= 0:
+		return
+	if intensity > 0 or not puddles.is_empty():
+		_puddles(delta, step)
+	if target == 0:
 		return
 	duration = maxf(0, duration - step)
 	if duration > 0:
@@ -85,14 +126,17 @@ func sunlight(time: float) -> Color:
 
 
 func snapshot() -> Dictionary:
-	return {"seed": rng.seed, "state": rng.state, "intensity": intensity, "target": target,
+	return {"puddles": puddles.duplicate(), "puddle_time": puddle_time, "seed": rng.seed, "state": rng.state, "intensity": intensity, "target": target,
 		"duration": duration, "wetness": wetness, "direction": direction,
 		"strikes": strikes, "delay": delay, "hold": hold, "flash": flash}
 
 
 func restore(data: Dictionary) -> void:
+	puddles.assign(data.puddles)
+	puddle_time = data.puddle_time
 	rng.seed = data.seed
 	rng.state = data.state
 	for key: String in ["intensity", "target", "duration", "wetness", "direction", "strikes", "delay", "hold", "flash"]:
 		set(key, data[key])
 	_restored = true
+

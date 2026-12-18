@@ -34,7 +34,10 @@ var previous_positions: Dictionary = {}
 
 
 func bind(value: Session) -> void:
+	if session and session.campaign.effect_requested.is_connected(_campaign_effect):
+		session.campaign.effect_requested.disconnect(_campaign_effect)
 	session = value
+	session.campaign.effect_requested.connect(_campaign_effect)
 	rain.bind(self, session.office.weather)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip_contents = true
@@ -71,7 +74,7 @@ func _process(delta: float) -> void:
 	var frame := int(clock.time * 20)
 	if not editing_map:
 		rain.advance(0 if clock.paused else delta * clock.speed, size, zoom)
-	if sunlight.to_rgba32() != lit.to_rgba32() or weather.intensity > 0 or (frame != last_frame and not session.staff.employees.is_empty()):
+	if sunlight.to_rgba32() != lit.to_rgba32() or weather.intensity > 0 or not weather.puddles.is_empty() or (frame != last_frame and not session.staff.employees.is_empty()):
 		sunlight = lit
 		last_frame = frame
 		queue_redraw()
@@ -165,6 +168,11 @@ func _draw() -> void:
 		for x in range(maxi(1, first.x), mini(data.width, last.x) + 1):
 			var key := str(y * (int(data.width) + 1) + x)
 			_tile(data.tiles.get(key, data.baseTileType), screen_at(Vector2(x + 0.5, y + 0.5)))
+	for cell: Vector2i in session.office.weather.puddles:
+		if visible_cells.has_point(cell):
+			var puddle: Vector3 = session.office.weather.puddles[cell]
+			var key := "water_puddle" if puddle.y == 1 else "water_puddle_%d" % int(puddle.y)
+			_sprite(key, screen_at(cell), deg_to_rad(puddle.x), Vector2.ONE * 2, Color(1, 1, 1, puddle.z))
 	for obj: Dictionary in data.decorationObjects:
 		_object(obj)
 	for building: Dictionary in session.office.buildings:
@@ -253,17 +261,22 @@ func toggle_build() -> void:
 		close_build()
 	else:
 		panel.show()
+		session.dispatch("studio.expansion.EVENTS.ENTER_EXPANSION_MODE")
 		_choose("Objects")
 
 
 func close_build() -> void:
+	if panel.visible and panel.is_inside_tree() and category != "":
+		session.dispatch("studio.expansion.EVENTS.LEAVE_EXPANSION_MODE")
 	panel.hide()
 	selection = null
 	category = ""
 	queue_redraw()
 
 
-func _choose(tab: String) -> void:
+func _choose(tab: String, group: String = "") -> void:
+	if group != "" or tab != "Objects":
+		session.dispatch("studio.expansion.EVENTS.CONSTRUCTION_MODE_CHANGED", {"category": group, "tab": tab})
 	category = tab
 	selection = null
 	for child in choices.get_children():
@@ -291,14 +304,25 @@ func _choose(tab: String) -> void:
 			options = Catalog.WALLS
 		if tab == "Walls":
 			_button(choices, tr("Remove wall"), _select.bind(0))
+		var groups: Array[String] = []
 		for id: Variant in options:
 			var option: Dictionary = options[id]
-			if option.purchasable:
+			if not option.purchasable:
+				continue
+			if tab == "Objects" and group == "":
+				if option.category not in groups:
+					groups.append(option.category)
+					_button(choices, tr(option.category.capitalize()), _choose.bind(tab, option.category))
+			elif tab != "Objects" or option.category == group:
 				_button(choices, "%s  $%d" % [tr(option.display), option.cost], _select.bind(id))
 
 
 func _select(value: Variant) -> void:
 	selection = value
+	if category == "Objects" and selection is String:
+		session.dispatch("studio.expansion.EVENTS.CLICKED_OBJECT_OPTION", {"objectClass": selection})
+	if category == "Objects" and selection == "staircase":
+		side -= side % 2
 	queue_redraw()
 
 
@@ -308,8 +332,12 @@ func _change_floor(index: int, level: int) -> void:
 
 
 func _purchase(index: int, add_level: bool) -> void:
+	if not session.campaign.config.get("building_purchases", true):
+		feedback.text = tr("Purchase unavailable")
+		return
 	var success: bool = session.office.add_floor(index) if add_level else session.office.buy(index)
 	if success:
+		session.dispatch("officeBuilding.EVENTS.FLOOR_PURCHASED" if add_level else "officeBuilding.EVENTS.PURCHASED", {"building": session.office.buildings[index].id})
 		_change_floor(index, session.office.buildings[index].levels.size())
 		_choose("Offices")
 	else:
@@ -340,6 +368,13 @@ func _apply() -> void:
 	elif category == "Expand":
 		var index: int = office.building_at(cursor)
 		success = index >= 0 and office.expand(index, SIDES[side], selection)
+	if success:
+		var action: String = {"Objects": "PLACED_OBJECT", "Floors": "BOUGHT_TILE", "Walls": "BOUGHT_WALL", "Move": "FINISHED_MOVING_OBJECT", "Sell": "POST_REMOVED_OBJECT", "Expand": "EXPANDED_OFFICE"}[category]
+		if category == "Walls" and selection == 0:
+			action = "REMOVED_WALL"
+		session.dispatch("studio.expansion.EVENTS." + action, _office_facts())
+		if category == "Objects":
+			session.dispatch("studio.expansion.EVENTS.POST_PLACED_OBJECT")
 	feedback.text = "" if success else tr("Cannot build here")
 	queue_redraw()
 
@@ -375,7 +410,7 @@ func _gui_input(event: InputEvent) -> void:
 						panel.show()
 						_choose("Offices")
 			elif event.button_index == MOUSE_BUTTON_RIGHT and panel.visible:
-				side = (side + 1) % 4
+				side = (side + (2 if category == "Objects" and selection == "staircase" else 1)) % 4
 				queue_redraw()
 
 
@@ -402,3 +437,31 @@ func _get_tooltip(at_position: Vector2) -> String:
 			return "\n".join(lines)
 	return ""
 
+
+
+func _office_facts() -> Dictionary:
+	var objects: Dictionary = {}
+	var toilets := 0
+	for building in session.office.buildings:
+		if not building.owned:
+			continue
+		for level: Dictionary in building.levels:
+			var rooms: Dictionary = {}
+			for obj: Dictionary in level.objects:
+				if not obj.valid:
+					continue
+				var key: String = obj["class"]
+				objects[key] = objects.get(key, 0) + 1
+				if key == "toilet":
+					rooms[obj.room] = true
+			toilets += rooms.size()
+	return {"workplaces": session.office.desk_positions().size(), "objects": objects, "rooms": {"TOILET": toilets}}
+
+
+func _campaign_effect(effect: Dictionary) -> void:
+	if effect.has("moveCameraToBuilding"):
+		for building in session.office.buildings:
+			if building.id == effect.moveCameraToBuilding:
+				_center_on(building)
+				session.dispatch.call_deferred("camera.EVENTS.APPROACH_FINISHED")
+				return
