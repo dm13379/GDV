@@ -1,0 +1,9 @@
+[
+  ["bankruptcy",0,1,false],
+  ["bankruptcy",1,0,false],
+  ["bankruptcy",-1,1,false],
+  ["bankruptcy",0,2,false],
+  ["bankruptcy",0,3,false],
+  ["bankruptcy",0,4,false],
+  ["bankruptcy",0,5,true]
+]
