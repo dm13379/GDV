@@ -21,10 +21,10 @@ func bind(session: Session) -> void:
 	add_child(_message)
 	add_child(_body)
 	_message.modulate = Color("#ffc373")
-	var current: Dictionary = session.development.active
-	if not current.is_empty() and not current.get("contractor") and not current.get("publisher"):
-		_games.append(current)
-		_selection.add_item("%s   •   %s" % [current.name, tr("In development")])
+	for current: Dictionary in session.development.games.values():
+		if not current.get("contractor") and not current.get("publisher"):
+			_games.append(current)
+			_selection.add_item("%s   •   %s" % [current.name, tr("In development")])
 	for id: int in session.market.products:
 		var product = session.market.products[id]
 		if product.active and not product.game.get("contractor") and not product.game.get("publisher"):
@@ -259,12 +259,12 @@ func _interview(key: String, question: Dictionary) -> void:
 	var press := _session.market.ads.press
 	if question.can_assign:
 		for person in _session.staff.employees.values():
-			if person.role == "manager":
+			if person.role == "manager" and _session.staff.available(person.id):
 				var manager: Dictionary = person.snapshot()
 				_button(_body, "%s   •   %s" % [tr("Assign manager"), person.full_name], func() -> void:
 					_interview_result(press.interview.assign_manager(_game, key, manager,
 						_session.market.reputation, _session.clock.time, _session.rng,
-						press.revealed_count, press.last_bribe)))
+						press.revealed_count, press.last_bribe, _session.preferences.always_hype)))
 	if question.can_play:
 		_button(_body, tr("Offer demo"), func() -> void:
 			press.interview.offer_demo(_game.id, key)
