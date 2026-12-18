@@ -18,7 +18,6 @@ var office: Office
 var hud: Hud
 var modal: Control
 var dismiss: Callable
-var last_speed := 1
 var save_preview: Image
 var autosave_elapsed := 0.0
 var current_save := ""
@@ -90,7 +89,6 @@ func _enter(game: Session) -> void:
 	session = game
 	current_save = ""
 	autosave_elapsed = 0.0
-	last_speed = maxi(1, game.clock.speed)
 	preferences.switch(true)
 	_replace(Control.new())
 	world.name = "World"
@@ -148,12 +146,14 @@ func _autosave(delta: float) -> void:
 	fade.tween_callback(toast.queue_free)
 
 func _speed(value: int) -> void:
-	if not session.clock.can_adjust_speed or session.clock.paused:
+	if not session.clock.can_adjust_speed or session.clock.paused or office.panel.visible:
 		return
+	var previous := session.clock.speed
 	session.clock.set_speed(value)
+	if previous == session.clock.speed:
+		return
 	if session.clock.speed > 0:
-		last_speed = session.clock.speed
-		preferences.sound("time_set_%d" % last_speed)
+		preferences.sound("time_set_%d" % session.clock.speed)
 	else:
 		preferences.sound("time_pause")
 
@@ -162,7 +162,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var key := (event as InputEventKey).keycode
 	if modal:
-		if key == KEY_ESCAPE and dismiss.is_valid():
+		if dismiss.is_valid() and (key == KEY_ESCAPE or (
+				modal.has_node("Timeline") and preferences.command(key) == "timeline")):
 			dismiss.call()
 	elif session:
 		match key:
@@ -177,10 +178,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_:
 				var command := preferences.command(key)
 				if command == "toggle_time":
-					_speed(0 if session.clock.speed else last_speed)
+					_speed(0)
 				elif command == "timeline":
 					_overlay(_close_panel)
 					var timeline := preload("timeline.gd").new()
+					timeline.name = "Timeline"
 					_cover(modal, timeline)
 					timeline.closed.connect(_close_panel)
 					timeline.bind(session, history)
