@@ -6,21 +6,22 @@ const Editor = preload("editor.gd")
 const Office = preload("office_view.gd")
 const Hud = preload("hud.gd")
 const Preferences = preload("preferences.gd")
-const PANELS := {
-	"projects": preload("projects.gd"),
-	"staff": preload("staff.gd"),
-	"business": preload("business.gd"),
-}
+const Projects = preload("projects.gd")
+const StaffPanel = preload("staff.gd")
+const Business = preload("business.gd")
 
 var preferences := Preferences.new()
 var history := preload("save_history.gd").new()
 var session: Session
 var world: Control
 var office: Office
+var hud: Hud
 var modal: Control
 var dismiss: Callable
 var last_speed := 1
 var save_preview: Image
+var autosave_elapsed := 0.0
+var current_save := ""
 
 func _ready() -> void:
 	preload("localization.gd").install()
@@ -48,6 +49,7 @@ func _replace(next: Control) -> void:
 func _main_menu() -> void:
 	session = null
 	office = null
+	hud = null
 	preferences.switch(false)
 	var menu := Menu.new()
 	menu.new_game.connect(func(mode: String, difficulty: String, seed_value: int) -> void:
@@ -81,10 +83,13 @@ func _load(path: String = "user://studio.save") -> void:
 		_notice(tr("Load game"), error_string(result))
 	else:
 		_enter(game)
+		current_save = path
 		history.loaded(path)
 
 func _enter(game: Session) -> void:
 	session = game
+	current_save = ""
+	autosave_elapsed = 0.0
 	last_speed = maxi(1, game.clock.speed)
 	preferences.switch(true)
 	_replace(Control.new())
@@ -93,7 +98,7 @@ func _enter(game: Session) -> void:
 	office.name = "Office"
 	_cover(world, office)
 	office.bind(game)
-	var hud := Hud.new()
+	hud = Hud.new()
 	hud.name = "HUD"
 	_cover(world, hud)
 	hud.bind(game, office)
@@ -112,6 +117,35 @@ func _process(delta: float) -> void:
 		if not modal:
 			session.advance(delta)
 			_show_event()
+			if not modal:
+				_autosave(delta)
+
+func _autosave(delta: float) -> void:
+	var minutes: int = preferences.config.get_value("game", "autosave", 5)
+	if minutes == 0:
+		autosave_elapsed = 0.0
+		return
+	autosave_elapsed += delta
+	if autosave_elapsed < 60 * minutes:
+		return
+	autosave_elapsed -= 60 * minutes
+	var base := current_save.get_basename().trim_suffix("_autosave")
+	if base.is_empty():
+		base = "user://" + session.studio_name.validate_filename()
+	var path := base + "_autosave.save"
+	var result := session.save_game(path)
+	if result != OK:
+		_notice(tr("Autosave"), error_string(result))
+		return
+	history.saved(path)
+	var toast := Label.new()
+	toast.text = "Game has been auto-saved."
+	toast.position = Vector2(18, 68)
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	world.add_child(toast)
+	var fade := toast.create_tween()
+	fade.tween_property(toast, "modulate:a", 0.0, 1.0).set_delay(2.0)
+	fade.tween_callback(toast.queue_free)
 
 func _speed(value: int) -> void:
 	if not session.clock.can_adjust_speed or session.clock.paused:
@@ -137,10 +171,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 					office.close_build()
 				else:
 					_pause()
-			KEY_SPACE: _speed(0 if session.clock.speed else last_speed)
 			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5: _speed(key - KEY_0)
 			KEY_F5: _save()
 			KEY_F9: _load()
+			_:
+				var command := preferences.command(key)
+				if command == "toggle_time":
+					_speed(0 if session.clock.speed else last_speed)
+				elif command == "timeline":
+					_overlay(_close_panel)
+					var timeline := preload("timeline.gd").new()
+					_cover(modal, timeline)
+					timeline.closed.connect(_close_panel)
+					timeline.bind(session, history)
+				elif not command.is_empty():
+					hud.command(command)
+
+func _close_panel() -> void:
+	_clear_modal()
+	session.dispatch("frameController.EVENTS.CLEARED_FRAMES")
 
 func _action(id: String) -> void:
 	if id == "build":
@@ -150,11 +199,28 @@ func _action(id: String) -> void:
 	if id == "menu":
 		_pause()
 		return
-	_overlay(_clear_modal)
-	var panel: Control = PANELS[id].new()
-	_cover(modal, panel)
-	panel.connect("closed", _clear_modal)
-	panel.call("bind", session)
+	_overlay(_close_panel)
+	match id:
+		"staff", "job_seekers":
+			var staff := StaffPanel.new()
+			_cover(modal, staff)
+			staff.closed.connect(_close_panel)
+			staff.bind(session)
+			if id == "job_seekers":
+				staff.tabs.current_tab = StaffPanel.Page.HIRING
+		"projects":
+			var projects := Projects.new()
+			_cover(modal, projects)
+			projects.closed.connect(_close_panel)
+			projects.platforms_requested.connect(_action.bind("platforms"))
+			projects.bind(session)
+		"business", "platforms":
+			var business := Business.new()
+			_cover(modal, business)
+			business.closed.connect(_close_panel)
+			business.bind(session)
+			if id == "platforms":
+				business.open_platforms()
 
 func _overlay(close: Callable) -> void:
 	_clear_modal()
@@ -230,6 +296,7 @@ func _show_event() -> void:
 		_paragraph(column, page.text)
 		if not str(page.get("sound", "")).is_empty():
 			var voice := AudioStreamPlayer.new()
+			voice.bus = &"Speech"
 			voice.stream = load(page.sound)
 			column.add_child(voice)
 			voice.play()
@@ -289,6 +356,7 @@ func _choose(index: int) -> void:
 func _save(path: String = "user://studio.save") -> void:
 	var result := session.save_game(path)
 	if result == OK:
+		current_save = path
 		history.saved(path, save_preview if modal else null)
 	_notice(tr("Save game"), tr("Game saved") if result == OK else error_string(result))
 
