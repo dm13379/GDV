@@ -30,7 +30,7 @@ end
 `
   return capture + main
     .replace("love.graphics.present()", 'if i == 360 then capture("menu") end\n            love.graphics.present()')
-    .replace('record("naming",', 'capture("naming", true)\n    record("naming",')
+    .replace('record("naming",', 'love.update(1/60)\n    capture("naming", true)\n    record("naming",')
     .replace(/record\("remaining",[^\r\n]+/, '$&\n    capture("office", true)\n    game.quit()\n    do return end')
 }
 const scratch = mkdtempSync(join(root, "behavior-run-"))
