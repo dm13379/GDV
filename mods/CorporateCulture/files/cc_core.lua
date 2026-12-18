@@ -42,8 +42,16 @@ eventBoxText:registerNew({
     end
 })
 
+-- 原版按数组末尾追加 saveData 的返回值。让即时通知不进存档，
+-- 避免卸载后原版读档查找已不存在的文字类型。
+gui.register("CorporateCultureNotice", {
+    saveData = function()
+        return nil
+    end
+}, "EventBoxElement")
+
 function C.notify(text)
-    game.addToEventBox("corporate_culture", "公司文化 · " .. text, 1)
+    game.addToEventBox("corporate_culture", "公司文化 · " .. text, 1, "CorporateCultureNotice")
 end
 
 local init = studio.init
