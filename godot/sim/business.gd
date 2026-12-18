@@ -92,7 +92,7 @@ func on_day() -> void:
 func on_week() -> void:
 	contracts.week()
 	for id: String in contracts.projects.keys():
-		if _market.products.has(id) and not _market.products[id].active:
+		if _market.products.has(int(id)) and not _market.products[int(id)].active:
 			contracts.off_market(id)
 	flush_events()
 
@@ -100,7 +100,7 @@ func on_month() -> void:
 	contracts.month(_studio(), _rng)
 	expo.on_month(_clock.year, _clock.month, _clock.time, _rng)
 	var entrants: Array[Dictionary] = []
-	if _clock.month == 9 and _clock.year >= 1998:
+	if _clock.month == 12 and _clock.year >= 1998:
 		for id: String in _market.rivals.companies:
 			for game: Dictionary in _market.rivals.companies[id].games:
 				if game.year == _clock.year:
@@ -116,7 +116,7 @@ func on_month() -> void:
 
 func _nominee(game: Dictionary, company: String, year: int) -> Dictionary:
 	return {"name":game.name, "company":company, "genre":game.genre, "year":year,
-		"rating":game.rating, "review_rating":game.get("review_rating", game.rating), "scale":game.scale}
+		"rating":game.get("real_rating", game.rating), "review_rating":game.rating, "scale":game.scale}
 
 func register_awards(id: int, speech: Array = Awards.DEFAULT_SPEECH) -> bool:
 	if not _development.released.has(id):
