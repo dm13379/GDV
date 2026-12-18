@@ -6,7 +6,6 @@ const Session = preload("res://sim/session.gd")
 const Awards = preload("res://sim/business/awards.gd")
 const Contracts = preload("res://sim/business/contracts.gd")
 const Expo = preload("res://sim/business/expo.gd")
-const Press = preload("res://sim/business/press.gd")
 
 var session: Session
 var tabs := TabBar.new()
@@ -17,7 +16,7 @@ var status := Label.new()
 func bind(game: Session) -> void:
 	session = game
 	add_child(tabs)
-	for caption: String in ["Contracts", "Game conventions", "Game awards", "Interviews"]:
+	for caption: String in ["Contracts", "Game conventions", "Game awards"]:
 		tabs.add_tab(tr(caption))
 	add_child(status)
 	add_child(body)
@@ -34,7 +33,6 @@ func _refresh(page: int) -> void:
 		0: _contracts()
 		1: _conventions()
 		2: _awards()
-		3: _interviews()
 
 
 func _row() -> HBoxContainer:
@@ -214,39 +212,3 @@ func _awards() -> void:
 		_label("%d · %s · %s" % [result.year, tr("Game of the Year"), result.goty.name])
 		for genre: String in result.categories:
 			_label("%s · %s" % [tr(genre), result.categories[genre].name])
-
-
-func _interviews() -> void:
-	var press := session.business.press
-	var question: Dictionary = press.question()
-	if not question.is_empty():
-		_label(question.text)
-		for index: int in question.answers.size():
-			_action(body, question.answers[index], press.answer.bind(index, session.rng))
-		return
-	var project: Dictionary = session.development.active
-	for index: int in press.offers.size():
-		var offer: Dictionary = press.offers[index]
-		var target: Dictionary = project if str(project.get("id")) == str(offer.project_id) else session.development.released.get(int(offer.project_id), {})
-		_label(Press.MEDIA[offer.reviewer].name)
-		var row := _row()
-		if not target.is_empty():
-			_action(row, tr("Start interview"), press.begin.bind(index, target, session.rng))
-			if press.can_play:
-				_action(row, tr("Hands-on"), press.begin.bind(index, target, session.rng, true))
-		_action(row, tr("Decline"), press.refuse.bind(index))
-	if project.is_empty():
-		_label(tr("No game in development"))
-		return
-	_label(project.name)
-	var amount := SpinBox.new()
-	amount.max_value = Press.MAX_BRIBE
-	amount.min_value = Press.MIN_BRIBE
-	amount.prefix = "$"
-	body.add_child(amount)
-	for reviewer: String in Press.MEDIA:
-		var row := _row()
-		_action(row, "%s · %s" % [tr("Invite"), Press.MEDIA[reviewer].name], press.invite.bind(str(project.id), reviewer, session.clock.time, session.rng))
-		_action(row, tr("Bribe"), func() -> bool:
-			return press.bribe(str(project.id), reviewer, int(amount.value), session.rng)
-		)
