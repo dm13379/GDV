@@ -28,3 +28,10 @@ Game Dev Studio 1.1.2.3 使用 1280×720 窗口。探针将无参 `os.time()` �
 历史逐行比对只覆盖 `baseline.txt` 中的原段、返回菜单与结束标记，以及重启所对应的子序列。扩展和平台轨迹是新观测，采集成功不代表 Godot 行为已经一致。
 
 可省略 `--screens`。启用时第三进程使用独立档案，采集第 360 帧的 `menu.png`、命名前的 `naming.png` 和确认命名后的 `office.png`。命名前额外更新一帧以初始化照明，后两次截图均重新绘制。该进程只比对至 `studio` 即退出，不参与主轨迹，截图不代表后续经营帧或完整交互覆盖。
+
+## 研究与平台随机输入
+
+员工购买工位、布灯、研究和技能增长的实测协议见 [研究轨迹](research.md)。同一种子并不保证所有系统抽样一致。两轮扩展采集在第 100 天第 46 款虚拟游戏的评分、题材和类型出现差异，次日 PC 吸引力为 259 和 252，第 105 天平台总用户数为 203120 和 203118。随机序列首次分歧的底层原因仍待查明。请在新目录采集，比较两端使用同一份随机输入时的业务结果。
+
+- “platform-input.json” 每行为 [时间, 评分, 题材, 类型, 平台 ID 数组]。从 mode:begin 前开始观察，包含初始化，按 addPlatformToList 调用顺序保留重复项。
+- “platform-daily.json” 每行为 [时间, 平台 ID, baseGameAttractiveness, totalPlatformAttractiveness[id], attractiveness, marketShare]。采集点在 updateAttractiveness 后、份额结算前。
