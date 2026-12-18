@@ -196,6 +196,9 @@ func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: S
 	if level == 10:
 		experience = 0.0
 
+static func required_experience(skill_level: int) -> float:
+	return ceilf((50.0 + pow(10.0 * mini(100, skill_level), 1.4)) / 10.0) * 10.0
+
 func progress_skill(skill: String, amount: float, team_size: int = 1, task_id: String = "") -> void:
 	if WITHOUT_MASTERY.has(skill) and skills[skill] >= max_skill_level(skill):
 		return
@@ -205,8 +208,7 @@ func progress_skill(skill: String, amount: float, team_size: int = 1, task_id: S
 		progress_skill("teamwork", amount * 0.6 * minf(rate, 1.2))
 	var remaining := amount * (Recruitment.modifier(role, skill) * learning_speed)
 	while remaining > 0.0:
-		var required := ceilf((50.0 + pow(10.0 * mini(100, skills[skill]), 1.4)) / 10.0) * 10.0
-		var needed := required - float(skill_experience[skill])
+		var needed := required_experience(skills[skill]) - float(skill_experience[skill])
 		# skills:progressSkill upgrades only after exceeding the threshold.
 		if remaining <= needed:
 			skill_experience[skill] += remaining
