@@ -69,15 +69,15 @@ function Invoke-Observation($name) {
         $info.WorkingDirectory = $root
         $info.Arguments = (@($Tool) + $ToolArguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
     } else {
-        $base = $root
         if ($name -eq 'dev') {
-            $info.FileName = "$root/runtime/love.exe"
+            $base = "$root/runtime"
+            $info.FileName = "$base/love.exe"
             $info.Arguments = '"' + $root + '/project"'
         } else {
             $base = "$root/dist"
             $info.FileName = "$base/game_dev_studio.exe"
         }
-        if (Test-Path "$base/mods") { Copy-Item "$base/mods" $work -Recurse }
+        $info.WorkingDirectory = $base
     }
 
     $report = [ordered]@{
