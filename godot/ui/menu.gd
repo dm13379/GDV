@@ -7,6 +7,7 @@ signal editor_requested
 signal quit_requested
 
 const Campaign := preload("res://sim/campaign.gd")
+const Calendar := preload("res://sim/calendar.gd")
 const History := preload("save_history.gd")
 const SCENARIOS := {
 	"scenario_back_in_the_game": "SCENARIO_1",
@@ -265,11 +266,34 @@ func _new_menu() -> void:
 		var detail_text := tr(description_key)
 		if detail_text != description_key:
 			var data: Dictionary = Campaign.Modes.DATA[mode.id]
-			mode.description = detail_text.replace("YEARS", str(data.playerCharacterFinishAge - data.playerCharacterStartAge))
+			match mode.id:
+				"freeplay":
+					detail_text = detail_text.replace("YEARS", str(data.playerCharacterFinishAge - data.playerCharacterStartAge))
+				"scenario_back_in_the_game":
+					detail_text = detail_text.replace("YEARS", str(data.yearLimit / Calendar.DAYS_IN_YEAR))
+					detail_text = detail_text.replace("EMPLOYEES", str(data.employeeCount))
+					detail_text = detail_text.replace("REP", _amount(data.targetReputation))
+					detail_text = detail_text.replace("RIVALS", str(data.rivals.size()))
+				"scenario_pay_denbts":
+					detail_text = detail_text.replace("DEBT", _amount(data.moneyToPayOff))
+				"scenario_console_domination":
+					var years := tr("AMOUNT_OF_TIME_YEARS").replace("YEARS", str(data.timeLimit / Calendar.DAYS_IN_YEAR))
+					detail_text = detail_text.replace("TIME", years).replace("MONEY", _amount(data.fundsToFinish))
+				"story_mode", "scenario_ravioli_and_pepperoni":
+					detail_text = detail_text.replace("MONEY", _amount(data.startMoney))
+					detail_text = detail_text.replace("LEARN_SPEED", str(data.playerCharacterLearnSpeedMultiplier))
+			mode.description = detail_text
 		var entry := _button(list, mode.title, _select_mode.bind(mode, detail))
 		entry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		entry.toggle_mode = true
 		entry.button_group = group
+
+
+func _amount(number: int) -> String:
+	var digits := str(number)
+	for index in range(digits.length() - 3, 0, -3):
+		digits = digits.insert(index, ",")
+	return digits
 
 
 func _select_mode(mode: Dictionary, detail: VBoxContainer) -> void:
