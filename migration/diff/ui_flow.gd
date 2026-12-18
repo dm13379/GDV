@@ -96,6 +96,9 @@ func _run() -> void:
 	if game.session.clock.speed != 0:
 		_fail("Pause failed")
 		return
+	if DisplayServer.get_name() != "headless":
+		await create_timer(1.1).timeout
+		await _capture("office_visible")
 	var funds: float = game.session.finance.funds
 	var loan: float = game.session.finance.loan
 	await _key(KEY_E)
