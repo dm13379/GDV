@@ -49,7 +49,7 @@ static func _pick(options: Dictionary, mastery: Dictionary, trends: Dictionary, 
 	return ""
 
 static func _design(c: Dictionary, cfg: Dictionary, game: Dictionary, platforms: RefCounted, rng: RandomNumberGenerator) -> void:
-	var licenses: Array = c.get_or_add("licenses", [])
+	var licenses: Array = c.get_or_add("licenses", ["pc"])
 	var available: Array = platforms.active.keys()
 	available.sort_custom(func(a: String, b: String) -> bool: return platforms.active[a].users > platforms.active[b].users)
 	for id: String in available:
@@ -153,11 +153,15 @@ static func _select(selected: Dictionary, task: Dictionary, game: Dictionary) ->
 		return
 	selected[task.id] = task
 	for id: String in task.get("implementationTasks", []):
-		_select(selected, Content.TASKS[id], game)
+		var implementation: Dictionary = Content.TASKS[id].duplicate()
+		implementation.get_or_add("category", task.category)
+		_select(selected, implementation, game)
 	if task.has("extraTasks"):
 		for field: String in ["genre", "theme"]:
 			for id: String in task.extraTasks.get(field, {}).get(game[field], []):
-				_select(selected, Content.TASKS[id], game)
+				var extra: Dictionary = Content.TASKS[id].duplicate()
+				extra.get_or_add("category", task.category)
+				_select(selected, extra, game)
 
 
 static func _advertise(c: Dictionary, day: float, rng: RandomNumberGenerator) -> void:
