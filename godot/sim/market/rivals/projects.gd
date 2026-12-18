@@ -6,6 +6,7 @@ const Reviews = preload("res://sim/development/reviews.gd")
 const Licensing = preload("res://sim/development/engines/licensing.gd")
 const WEIGHTS = preload("res://sim/market/rivals/staff.gd").WEIGHTS
 const Employee = preload("res://sim/staff/employee.gd")
+const MAIN = preload("res://sim/staff/recruitment.gd").MAIN_SKILL
 const Ads = preload("res://sim/market/ads.gd")
 const Popularity = preload("res://sim/market/ads/popularity.gd")
 const Sales = preload("res://sim/market/sales.gd")
@@ -86,8 +87,6 @@ static func _design(c: Dictionary, cfg: Dictionary, game: Dictionary, platforms:
 	var calculated := minf(1.0, game.scale / market_scale) * float(cfg.maximumPrice)
 	game.price = maxf(cfg.minimumPrice, floorf((calculated + 0.01) / 5.0) * 5.0 - 0.01)
 	var selected := {}
-	for id: String in Content.mandatory_tasks():
-		selected[id] = Content.TASKS[id]
 	var work := 0.0
 	for id: String in Reviews.annual_features(game):
 		if Content.TASKS.has(id):
@@ -145,7 +144,14 @@ static func _design(c: Dictionary, cfg: Dictionary, game: Dictionary, platforms:
 		var choices := free.filter(func(t: Dictionary) -> bool: return t.category == category)
 		if not choices.is_empty():
 			_select(selected, choices[rng.randi_range(0, choices.size() - 1)], game)
-	Progress.new().start(game, selected.values())
+	for id: String in Content.mandatory_tasks():
+		selected[id] = Content.TASKS[id]
+	var tasks: Array[Dictionary] = []
+	for data: Dictionary in selected.values():
+		var definition := data.duplicate()
+		definition.noIssues = true
+		tasks.append(definition)
+	Progress.new().start(game, tasks)
 
 
 static func _select(selected: Dictionary, task: Dictionary, game: Dictionary) -> void:
@@ -232,7 +238,9 @@ static func on_week(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumbe
 		"theme": _pick(Content.THEMES, c.get_or_add("theme_mastery", {}), trends.get("themes", {}), rng),
 		"audience": Content.AUDIENCES.keys()[rng.randi_range(0, Content.AUDIENCES.size() - 1)],
 		"platforms": [], "platform_difficulty": 0.0, "performance": rng.randi_range(50, 85) / 100.0,
-		"engine_features": {}, "development_speed": engine.speed, "rng_state": rng.state
+		"engine_features": {}, "development_speed": engine.speed,
+		"integrity": rng.randi_range(30, 90) / 100.0, "ease_of_use": rng.randi_range(40, 90) / 100.0,
+		"rng_state": rng.state, "familiarity": {}
 	}
 	for id: String in engine.features:
 		game.engine_features[id] = true
@@ -249,19 +257,49 @@ static func on_day(c: Dictionary) -> void:
 	rng.state = game.rng_state
 	var progress := Progress.new()
 	Popularity.fade_before_release(game)
-	var employed := {}
+	var available := {}
+	var unrestricted := true
+	var teamwork := 0.0
+	var charisma := 0.0
 	for member: Dictionary in c.staff:
-		employed[member.id] = true
+		available[member.id] = member
+		if not MAIN.has(member.role):
+			unrestricted = false
+		teamwork += member.skills.get("teamwork", 0)
+		charisma += member.attributes.get("charisma", 0)
+		var initial := 0.8 if game.finished_work == 0 else 0.3
+		game.familiarity[member.id] = minf(1.0, game.familiarity.get(member.id, initial) + 0.02)
+	var factor := 1.0
+	if c.staff.size() > 1:
+		teamwork /= c.staff.size()
+		factor = lerpf(0.8, 1.0, teamwork / 30.0) if teamwork < 30.0 else lerpf(1.0, 1.2, (teamwork - 30.0) / 70.0)
+		factor *= 1.0 + 0.25 * charisma / c.staff.size() / 10.0
+	var assigned := {}
 	for task: Dictionary in game.tasks:
-		if task.assignee != null and not employed.has(task.assignee):
+		if task.complete or task.stage != game.stage:
+			continue
+		var field: String = task.data.workField
+		var best: Dictionary = available.get(task.assignee, {})
+		for member: Dictionary in available.values():
+			if not unrestricted and MAIN.get(member.role, field) != field:
+				continue
+			if best.is_empty() or member.skills.get(field, 0) > best.skills.get(field, 0):
+				best = member
+		if best.is_empty():
 			task.assignee = null
+			continue
+		if task.assignee != best.id:
+			task.assignee = best.id
+			task.delay = 0.33
+		available.erase(best.id)
+		assigned[best.id] = task
 	var employee := Employee.new()
 	for worker: Dictionary in c.staff:
-		var skill := progress.current_skill(game, worker)
-		if skill.is_empty():
+		if not assigned.has(worker.id):
 			continue
+		var skill: String = assigned[worker.id].data.workField
 		employee.setup(0, worker)
-		var amount := employee.efficiency(skill) * 1.5 / 0.75
+		var amount: float = employee.efficiency(skill, "game") * factor * game.familiarity[worker.id] * 1.5 / 0.75
 		progress.work(game, worker, amount, rng)
 	game.rng_state = rng.state
 
