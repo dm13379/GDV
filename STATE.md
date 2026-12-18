@@ -1,3 +1,25 @@
-# 会话状态
+# 工程验收记录
 
-原始提交 51b4238。无 Git 远端或指定议题。发行程序含 50176 字节前缀及 ZIP，1179 个 Lua 文件的头为 1b 4c 4a 01。正在分别建立原件清单、源码候选、编译比较、行为差分、依赖图和调试实验。最终验收前不宣称行为等价。
+2026-12-18 在 Windows x64、Node.js 26.15.1、PowerShell 7.7.1 和系统 32 位 Windows PowerShell 上执行。发行版本 1.1.2.3，LÖVE 0.10.2，LuaJIT 2.0.5。原件来自本地提交 51b4238，仓库未配置远端。
+
+## 恢复与可复现性
+
+在工作区内新建 acceptance/，仅复制发行 exe、DLL、图标、说明、mods、mods_staging、tools 和 vendor/luajit-decompiler-v2.exe，创建空 docs 与 reports，按 [README](README.md) 顺序从 extract 运行至 asm check。该目录与根工程共用操作系统、显卡驱动、运行库及 Steam 环境，未使用全新操作系统。
+
+- 提取 1527 条 ZIP 记录。首次候选 925 个匹配，254 个不同，其中常量 119、操作数 130、操作码 3、指令数量 2。
+- 修复后 975 个直接加载，204 个预编译后加载，1179 个模块剥离调试信息后的转储均与发行模块一致。干净目录与根目录的 [映射文件](tools/equiv-report.json) SHA-256 同为 416264fb9b9e67e9640942a05b845fde73645b0fcdca00bd1bbd99db709a8f9f。执行 node tools/equiv.mjs compile 后 204 个模块无需更新。
+- node tools/map.mjs 成功。汇编导出及 check 均报告 1179 个原件可逐字节回编。原始注释、排版、调试位置、已被编译消去的写法或名称无法由此证明。
+
+## 行为和成品
+
+在干净恢复目录运行 node tools/diff.mjs --control。[解包基线](reports/behavior-baseline.json) 与 [恢复工程](reports/behavior-project.json) 32 项观察完全一致。将临时副本起始年从 1988 改到 1989 后，[负对照](reports/behavior-control.json) 在第 9 项首次检出变化。三个进程均以 0 退出。
+
+实际观察包括窗口和初始化、示例模组、跨年、事件、自由模式开局、营销支出 4200、合同收入 12500、首日弹窗、320×180 存档预览、读档后余额 408300 和一名员工、贷款 50000。第二个月末扣息 333.33333333333，第三个月余额 457966.66666667，随后返回菜单。实验使用去包宿主、插桩入口和受控输入。详见 [差分方法](tools/diff/README.md)。未覆盖所有战役、多人薪资、办公室月费、长期经营、全部资源、第三方模组及联网功能。
+
+在根目录运行 node tools/pack.mjs build 及 pwsh -File tools/run.ps1 original -Observe 和 dist -Observe。[原版](reports/original.png) 与 [重建版](reports/dist.png) 均显示蓝色办公室，标题为 Game Dev Studio 1.1.2.3，正常退出。原版截图右下有 Steam 浮层，重建截图没有。两边均加载创意工坊订阅，不能据此推断逐帧、音频或所有外部服务一致。
+
+## 独立开发
+
+执行 node tools/portable.mjs，进入不含原始发行 exe 的 portable/。首次独立运行缺少官方启动器导入的 MSVCR120.dll，退出码 0xc0000135。已修复导出工具并重新生成独立目录。使用 [便携说明](tools/portable.md) 中的开发启动器和隔离存档环境，观察到游戏标题并正常关闭，退出码 0。预编译命令成功。独立目录与根目录构建的 game_dev_studio.exe SHA-256 均为 a6b0a138aecbde11814168ce1e2adc42d20dd242c90b4c5cd63ec83182f4150f。
+
+在 portable/ 执行 node tools/debug.mjs，engine/vector.lua 第 4 行捕获 a=(7,11)、b=(3,5)。独立调试入口运行原加法得到 (10,16)，将临时副本横坐标改为减法并重新构建、执行后得到 (4,16)，均保持原对象身份。该实验验证向量模块的源码调试与修改路径。系统仍须提供 x86 VC++ 运行库，发行宿主及调试实验依赖可用的 Steam 环境。

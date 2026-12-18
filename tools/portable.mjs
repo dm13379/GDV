@@ -20,6 +20,7 @@ for (const path of ['project', 'tools/pack.mjs', 'tools/debug.mjs', 'tools/debug
 for (const dll of ['love', 'lua51', 'mpg123', 'msvcp140', 'OpenAL32', 'SDL2', 'steam_api'])
   copy('runtime/' + dll + '.dll')
 copy('runtime-lab/developer/love.exe', 'runtime/developer.exe')
+copy('runtime-lab/developer/msvcr120.dll', 'runtime/msvcr120.dll')
 copy('runtime-lab/developer/license.txt', 'developer-license.txt')
 copy('tools/portable.md', 'README.md')
 renameSync(stage, target)
