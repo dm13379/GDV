@@ -88,7 +88,7 @@ func start_engine(title: String, features: Array, mode: String = "new_engine", t
 	var members := _work.engine_staff(self, team)
 	if not engines.can_begin(title, features, mode, clock.year, clock.month, researched, members, market.platforms.active.keys(), team):
 		return "engine"
-	var cost := engines.cost(title, features, mode)
+	var cost := engines.cost(title, features, mode, team)
 	if cost > finance.funds:
 		return "funds"
 	if not engines.begin(title, features, mode, team):
@@ -176,6 +176,7 @@ func start_game(config: Dictionary) -> String:
 
 func select_team(team: int) -> void:
 	_selected_team = team
+	engines.select_team(team)
 
 
 func _remove_project(game: Dictionary) -> void:
