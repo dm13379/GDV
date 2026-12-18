@@ -10,6 +10,7 @@ signal dialogue_changed(page: Dictionary)
 signal effect_requested(data: Dictionary)
 
 var rng: RandomNumberGenerator
+var staff: RefCounted
 var config: Dictionary = {}
 var page: Dictionary = {}
 var objectives := Objectives.new()
@@ -170,13 +171,15 @@ func choose(index: int) -> void:
 	if page.is_empty() or index < 0 or index >= page.options.size():
 		return
 	if not _incident.is_empty():
-		events.choose(_incident, index)
+		events.choose(_incident, index, {"staff": staff})
 		_incident = {}
 		page = {}
 	else:
 		page = dialogue.choose(index, _context)
 		if page.is_empty() and not dialogue.finished_id.is_empty():
 			dispatch("dialogue_finished", _last_day, {"id": dialogue.finished_id})
+			if not page.is_empty():
+				return
 	if page.is_empty() and not _pending.is_empty():
 		_next()
 	else:
