@@ -1,0 +1,1707 @@
+{
+  "pc": {
+    "frustrationMultiplier": 1.3,
+    "defaultAttractiveness": 100,
+    "licenseCost": 0,
+    "quad": "platform_pc_1",
+    "cutPerSale": 0,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "startingQuad": "platform_pc_1",
+    "manufacturer": "hardmacro",
+    "startingSharePercentage": 0.5,
+    "laterQuad": "platform_pc_2",
+    "month": 1,
+    "laterQuadYear": 2004,
+    "id": "pc",
+    "displayKey": "PLATFORM_PC",
+    "display": "PC",
+    "releaseDate": {
+      "year": 1980,
+      "month": 1
+    },
+    "scaleProgression": [
+      {
+        "year": 1988,
+        "scale": 4
+      },
+      {
+        "year": 1989,
+        "scale": 4.5
+      },
+      {
+        "year": 1990,
+        "scale": 5
+      },
+      {
+        "year": 1991,
+        "scale": 5.5
+      },
+      {
+        "year": 1992,
+        "scale": 6
+      },
+      {
+        "year": 1993,
+        "scale": 7
+      },
+      {
+        "year": 1994,
+        "scale": 7.5
+      },
+      {
+        "year": 1995,
+        "scale": 8
+      },
+      {
+        "year": 1996,
+        "scale": 9
+      },
+      {
+        "year": 1997,
+        "scale": 10
+      },
+      {
+        "year": 1998,
+        "scale": 10.5
+      },
+      {
+        "year": 1999,
+        "scale": 11
+      },
+      {
+        "year": 2000,
+        "scale": 12
+      },
+      {
+        "year": 2001,
+        "scale": 13
+      },
+      {
+        "year": 2003,
+        "scale": 14
+      },
+      {
+        "year": 2005,
+        "scale": 15
+      },
+      {
+        "year": 2007,
+        "scale": 16
+      },
+      {
+        "year": 2009,
+        "scale": 17
+      },
+      {
+        "year": 2010,
+        "scale": 18
+      },
+      {
+        "year": 2011,
+        "scale": 19
+      },
+      {
+        "year": 2012,
+        "scale": 20
+      }
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    }
+  },
+  "polystation_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 60000,
+    "quad": "platform_polystation_1",
+    "cutPerSale": 0.2,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "cexpi",
+    "maxProjectScale": 9,
+    "id": "polystation_1",
+    "startingSharePercentage": 0.15,
+    "displayKey": "POLYSTATION",
+    "display": "Polystation",
+    "releaseDate": {
+      "year": 1995,
+      "month": 9
+    },
+    "expiryDate": {
+      "year": 2005,
+      "month": 4
+    },
+    "releaseTextKey": "POLYSTATION_RELEASE",
+    "releaseText": "C-EXPI has released their new 'Polystation' game console.",
+    "engineFeatureRequirements": [
+      "polystation_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1.1,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.6,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "polystation_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 140,
+    "licenseCost": 40000,
+    "quad": "platform_polystation_2",
+    "cutPerSale": 0.2,
+    "developmentTimeAffector": 0.8,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "cexpi",
+    "maxProjectScale": 12,
+    "startingSharePercentage": 0.125,
+    "id": "polystation_2",
+    "displayKey": "POLYSTATION_2",
+    "display": "Polystation 2",
+    "releaseDate": {
+      "year": 2000,
+      "month": 3
+    },
+    "expiryDate": {
+      "year": 2013,
+      "month": 1
+    },
+    "releaseTextKey": "POLYSTATION_2_RELEASE",
+    "releaseText": "C-EXPI has released their new 'Polystation 2' game console.",
+    "engineFeatureRequirements": [
+      "polystation_2_support",
+      "gamepad"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.6,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "polystation_3": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 140,
+    "licenseCost": 10000,
+    "quad": "platform_polystation_3",
+    "cutPerSale": 0.225,
+    "developmentTimeAffector": 1.2,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "cexpi",
+    "maxProjectScale": 15,
+    "id": "polystation_3",
+    "startingSharePercentage": 0.1,
+    "displayKey": "POLYSTATION_3",
+    "display": "Polystation 3",
+    "releaseDate": {
+      "year": 2006,
+      "month": 10
+    },
+    "expiryDate": {
+      "year": 2015,
+      "month": 10
+    },
+    "releaseTextKey": "POLYSTATION_3_RELEASE",
+    "releaseText": "C-EXPI has released their new 'Polystation 3' game console.",
+    "engineFeatureRequirements": [
+      "polystation_3_support",
+      "gamepad"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.6,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "polystation_4": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_polystation_4",
+    "cutPerSale": 0.3,
+    "developmentTimeAffector": 0.9,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "cexpi",
+    "maxProjectScale": 20,
+    "id": "polystation_4",
+    "startingSharePercentage": 0.1,
+    "displayKey": "POLYSTATION_4",
+    "display": "Polystation 4",
+    "releaseDate": {
+      "year": 2013,
+      "month": 10
+    },
+    "releaseTextKey": "POLYSTATION_4_RELEASE",
+    "releaseText": "C-EXPI has released their new 'Polystation 4' game console.",
+    "engineFeatureRequirements": [
+      "polystation_4_support",
+      "gamepad"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.6,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "polystation_handheld_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 80,
+    "licenseCost": 40000,
+    "quad": "platform_pocket",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.85,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "cexpi",
+    "maxProjectScale": 9,
+    "startingSharePercentage": 0.125,
+    "id": "polystation_handheld_1",
+    "displayKey": "POLYSTATION_HANDHELD_1",
+    "display": "Polystation Pocket",
+    "releaseDate": {
+      "year": 2004,
+      "month": 12
+    },
+    "expiryDate": {
+      "year": 2014,
+      "month": 1
+    },
+    "releaseTextKey": "POLYSTATION_POCKET_RELEASE",
+    "releaseText": "C-EXPI has released their new 'Polystation Pocket' game console.",
+    "engineFeatureRequirements": [
+      "polystation_handheld_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.35,
+      "racing": 1.15,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.6,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1
+    }
+  },
+  "polystation_handheld_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 80,
+    "licenseCost": 40000,
+    "quad": "platform_pocket_2",
+    "cutPerSale": 0.2,
+    "developmentTimeAffector": 0.95,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "cexpi",
+    "maxProjectScale": 12,
+    "startingSharePercentage": 0.1,
+    "id": "polystation_handheld_2",
+    "displayKey": "POLYSTATION_HANDHELD_2",
+    "display": "Polystation Pocket 2",
+    "releaseDate": {
+      "year": 2011,
+      "month": 12
+    },
+    "expiryDate": {
+      "year": 2021,
+      "month": 1
+    },
+    "releaseTextKey": "POLYSTATION_POCKET_2_RELEASE",
+    "releaseText": "C-EXPI has released their new 'Polystation Pocket 2' game console.",
+    "engineFeatureRequirements": [
+      "polystation_handheld_2_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1.1,
+      "action": 1.1,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.6,
+      "horror": 1,
+      "adventure": 1.1,
+      "rpg": 1
+    }
+  },
+  "vertice": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 70000,
+    "quad": "platform_vertice",
+    "cutPerSale": 0.3,
+    "developmentTimeAffector": 0.4,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "hardmacro",
+    "maxProjectScale": 14,
+    "id": "vertice",
+    "startingSharePercentage": 0.125,
+    "displayKey": "VERTICE",
+    "display": "Vertice",
+    "releaseDate": {
+      "year": 2001,
+      "month": 10
+    },
+    "expiryDate": {
+      "year": 2006,
+      "month": 6
+    },
+    "engineFeatureRequirements": [
+      "vertice_support"
+    ],
+    "releaseTextKey": "VERTICE_RELEASE",
+    "releaseText": "HardMacro has released their new 'Vertice' game console.",
+    "expiryTextKey": "VERTICE_EXPIRATION",
+    "expiryText": "HardMacro has officially discontinued their 'Vertice' game console.",
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.6,
+      "horror": 1,
+      "adventure": 1.1,
+      "rpg": 1.1
+    }
+  },
+  "vertice_x": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 125,
+    "licenseCost": 50000,
+    "quad": "platform_vertice_x",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "hardmacro",
+    "maxProjectScale": 16,
+    "id": "vertice_x",
+    "startingSharePercentage": 0.1,
+    "displayKey": "VERTICE_X",
+    "display": "Vertice X",
+    "releaseDate": {
+      "year": 2005,
+      "month": 10
+    },
+    "expiryDate": {
+      "year": 2017,
+      "month": 10
+    },
+    "engineFeatureRequirements": [
+      "vertice_x_support",
+      "gamepad"
+    ],
+    "releaseTextKey": "VERTICE_X_RELEASE",
+    "releaseText": "HardMacro has released their new 'Vertice X' game console.",
+    "expiryTextKey": "VERTICE_X_EXPIRATION",
+    "expiryText": "HardMacro has officially discontinued their 'Vertice X' game console.",
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.6,
+      "horror": 1,
+      "adventure": 1.1,
+      "rpg": 1.1
+    }
+  },
+  "vertice_x2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 100,
+    "licenseCost": 30000,
+    "quad": "platform_vertice_x2",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.75,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "hardmacro",
+    "maxProjectScale": 20,
+    "id": "vertice_x2",
+    "startingSharePercentage": 0.1,
+    "displayKey": "VERTICE_X2",
+    "display": "Vertice X2",
+    "releaseDate": {
+      "year": 2013,
+      "month": 10
+    },
+    "engineFeatureRequirements": [
+      "vertice_x2_support",
+      "gamepad"
+    ],
+    "releaseTextKey": "VERTICE_X2_RELEASE",
+    "releaseText": "HardMacro has released their new 'Vertice X2' game console.",
+    "expiryTextKey": "VERTICE_X2_EXPIRATION",
+    "expiryText": "HardMacro has officially discontinued their 'Vertice X2' game console.",
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.6,
+      "horror": 1,
+      "adventure": 1.1,
+      "rpg": 1.1
+    }
+  },
+  "mintmendo_platform_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 50000,
+    "quad": "platform_mem",
+    "cutPerSale": 0.325,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 5,
+    "id": "mintmendo_platform_1",
+    "startingSharePercentage": 0.15,
+    "displayKey": "MINTMENDO_PLATFORM_1",
+    "display": "M-EM",
+    "releaseDate": {
+      "year": 1988,
+      "month": 1
+    },
+    "expiryDate": {
+      "year": 1995,
+      "month": 8
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_platform_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.25,
+      "racing": 1,
+      "action": 1.25,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 1,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "mintmendo_platform_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 100000,
+    "quad": "platform_mems",
+    "cutPerSale": 0.3,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 7,
+    "id": "mintmendo_platform_2",
+    "startingSharePercentage": 0.15,
+    "displayKey": "MINTMENDO_PLATFORM_2",
+    "display": "M-EMS",
+    "releaseDate": {
+      "year": 1991,
+      "month": 8
+    },
+    "expiryDate": {
+      "year": 2003,
+      "month": 9
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_platform_2_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.25,
+      "racing": 1,
+      "action": 1.33,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.85,
+      "horror": 0.85,
+      "adventure": 1,
+      "rpg": 1.15
+    }
+  },
+  "mintmendo_platform_3": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 100,
+    "licenseCost": 150000,
+    "quad": "platform_128",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.7,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 10,
+    "id": "mintmendo_platform_3",
+    "startingSharePercentage": 0.125,
+    "displayKey": "MINTMENDO_PLATFORM_3",
+    "display": "Mintmendo 128",
+    "releaseDate": {
+      "year": 1996,
+      "month": 9
+    },
+    "expiryDate": {
+      "year": 2003,
+      "month": 9
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_platform_3_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.25,
+      "racing": 1,
+      "action": 1.33,
+      "sandbox": 1,
+      "strategy": 0.75,
+      "simulation": 0.85,
+      "horror": 0.85,
+      "adventure": 1,
+      "rpg": 1.15
+    }
+  },
+  "mintmendo_platform_4": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 150000,
+    "quad": "platform_e_cube",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.8,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 12,
+    "id": "mintmendo_platform_4",
+    "startingSharePercentage": 0.125,
+    "displayKey": "MINTMENDO_PLATFORM_4",
+    "display": "E-Cube",
+    "releaseDate": {
+      "year": 2001,
+      "month": 11
+    },
+    "expiryDate": {
+      "year": 2007,
+      "month": 1
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_platform_4_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1.25,
+      "sandbox": 1,
+      "strategy": 0.85,
+      "simulation": 0.75,
+      "horror": 0.75,
+      "adventure": 1,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_platform_5": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 125,
+    "licenseCost": 50000,
+    "quad": "platform_voo",
+    "cutPerSale": 0.3,
+    "developmentTimeAffector": 0.9,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 14,
+    "id": "mintmendo_platform_5",
+    "startingSharePercentage": 0.1,
+    "displayKey": "MINTMENDO_PLATFORM_5",
+    "display": "Voo",
+    "releaseDate": {
+      "year": 2006,
+      "month": 11
+    },
+    "expiryDate": {
+      "year": 2013,
+      "month": 10
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_platform_5_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1.25,
+      "sandbox": 1,
+      "strategy": 0.85,
+      "simulation": 0.75,
+      "horror": 0.75,
+      "adventure": 1,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_platform_6": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 100,
+    "licenseCost": 10000,
+    "quad": "platform_voodoo",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 1,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 20,
+    "id": "mintmendo_platform_6",
+    "startingSharePercentage": 0.1,
+    "displayKey": "MINTMENDO_PLATFORM_6",
+    "display": "VooDoo",
+    "releaseDate": {
+      "year": 2012,
+      "month": 11
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_platform_6_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.15,
+      "racing": 1,
+      "action": 1.25,
+      "sandbox": 1,
+      "strategy": 0.85,
+      "simulation": 0.75,
+      "horror": 0.75,
+      "adventure": 1,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_handheld_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 40000,
+    "quad": "platform_play&go",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 4,
+    "id": "mintmendo_handheld_1",
+    "startingSharePercentage": 0.15,
+    "displayKey": "MINTMENDO_HANDHELD_1",
+    "display": "Play&Go",
+    "releaseDate": {
+      "year": 1989,
+      "month": 8
+    },
+    "expiryDate": {
+      "year": 2003,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_handheld_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.4,
+      "racing": 1.2,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 0.6,
+      "adventure": 1.25,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_handheld_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 100,
+    "licenseCost": 50000,
+    "quad": "platform_virtualworld",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.8,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 5.5,
+    "id": "mintmendo_handheld_2",
+    "startingSharePercentage": 0.125,
+    "displayKey": "MINTMENDO_HANDHELD_2",
+    "display": "VirtualWorld",
+    "releaseDate": {
+      "year": 1995,
+      "month": 7
+    },
+    "expiryDate": {
+      "year": 1998,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_handheld_2_support",
+      "virtual_reality"
+    ],
+    "genreMatching": {
+      "fighting": 1.4,
+      "racing": 1,
+      "action": 1.25,
+      "sandbox": 1,
+      "strategy": 0.6,
+      "simulation": 0.75,
+      "horror": 1.25,
+      "adventure": 1,
+      "rpg": 1.35
+    }
+  },
+  "mintmendo_handheld_3": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 140,
+    "licenseCost": 40000,
+    "quad": "platform_play&go_2",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 0.7,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 7,
+    "id": "mintmendo_handheld_3",
+    "startingSharePercentage": 0.1,
+    "displayKey": "MINTMENDO_HANDHELD_3",
+    "display": "Play&Go 2",
+    "releaseDate": {
+      "year": 2001,
+      "month": 3
+    },
+    "expiryDate": {
+      "year": 2010,
+      "month": 4
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_handheld_3_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.4,
+      "racing": 1.2,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 0.6,
+      "adventure": 1.25,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_handheld_4": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 130,
+    "licenseCost": 40000,
+    "quad": "platform_es",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 0.8,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 10,
+    "id": "mintmendo_handheld_4",
+    "startingSharePercentage": 0.1,
+    "displayKey": "MINTMENDO_HANDHELD_4",
+    "display": "Play&Go ES",
+    "releaseDate": {
+      "year": 2004,
+      "month": 11
+    },
+    "expiryDate": {
+      "year": 2014,
+      "month": 1
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_handheld_4_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.4,
+      "racing": 1.2,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 0.6,
+      "adventure": 1.25,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_handheld_5": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 115,
+    "licenseCost": 40000,
+    "quad": "platform_es_3d",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 0.9,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 12,
+    "id": "mintmendo_handheld_5",
+    "startingSharePercentage": 0.1,
+    "displayKey": "MINTMENDO_HANDHELD_5",
+    "display": "Play&Go ES 3D",
+    "releaseDate": {
+      "year": 2011,
+      "month": 3
+    },
+    "expiryDate": {
+      "year": 2021,
+      "month": 1
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_handheld_5_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.4,
+      "racing": 1.2,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 0.6,
+      "adventure": 1.25,
+      "rpg": 1.25
+    }
+  },
+  "mintmendo_handheld_6": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 100,
+    "licenseCost": 40000,
+    "quad": "platform_swap",
+    "cutPerSale": 0.35,
+    "developmentTimeAffector": 1,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "releaseText": true,
+    "manufacturer": "mintmendo",
+    "maxProjectScale": 20,
+    "id": "mintmendo_handheld_6",
+    "startingSharePercentage": 0.1,
+    "displayKey": "MINTMENDO_HANDHELD_6",
+    "display": "Play&Go SWAP",
+    "releaseDate": {
+      "year": 2017,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "mintmendo_handheld_6_support"
+    ],
+    "genreMatching": {
+      "fighting": 1.4,
+      "racing": 1.2,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 0.6,
+      "adventure": 1.25,
+      "rpg": 1.25
+    }
+  },
+  "pineapple_phone_1": {
+    "frustrationMultiplier": 0.4,
+    "defaultAttractiveness": 100,
+    "licenseCost": 1000,
+    "quad": "platform_pphone",
+    "cutPerSale": 0.3,
+    "developmentTimeAffector": 0.7,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "pineapple",
+    "maxProjectScale": 4,
+    "id": "pineapple_phone_1",
+    "startingSharePercentage": 0.025,
+    "displayKey": "PINEAPPLE_PHONE_1",
+    "display": "pPhone",
+    "releaseDate": {
+      "year": 2007,
+      "month": 6
+    },
+    "releaseTextKey": "PINEAPPLE_POS_RELEASE_TEXT",
+    "releaseText": "Pineapple has released their new mobile device 'pPhone' featuring a touch-screen running on their new 'pOS' operating system. With the specifications not even close to that of a gaming console, this phone will most likely only adopt the casual game market.",
+    "engineFeatureRequirements": [
+      "pineapple_phone_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1,
+      "strategy": 1,
+      "simulation": 0.5,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "mega_platform_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 200,
+    "licenseCost": 40000,
+    "quad": "platform_origin",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "mega",
+    "maxProjectScale": 6,
+    "id": "mega_platform_1",
+    "startingSharePercentage": 0.15,
+    "displayKey": "PLATFORM_MEGA_ORIGIN",
+    "display": "Mega 'Origin'",
+    "releaseDate": {
+      "year": 1988,
+      "month": 10
+    },
+    "expiryDate": {
+      "year": 1997,
+      "month": 5
+    },
+    "releaseTextKey": "PLATFORM_MEGA_ORIGIN_RELEASE",
+    "releaseText": "Mega has released their new 'Origin' game console.",
+    "engineFeatureRequirements": [
+      "mega_platform_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 0.6,
+      "simulation": 0.7,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1.15
+    }
+  },
+  "mega_platform_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 210,
+    "licenseCost": 50000,
+    "quad": "platform_jupiter",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "mega",
+    "maxProjectScale": 8,
+    "id": "mega_platform_2",
+    "startingSharePercentage": 0.15,
+    "displayKey": "PLATFORM_MEGA_JUPITER",
+    "display": "Mega 'Jupiter'",
+    "releaseDate": {
+      "year": 1994,
+      "month": 11
+    },
+    "expiryDate": {
+      "year": 1999,
+      "month": 2
+    },
+    "releaseTextKey": "PLATFORM_MEGA_JUPITER_RELEASE",
+    "releaseText": "Mega has released their new 'Jupiter' game console.",
+    "engineFeatureRequirements": [
+      "mega_platform_2_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 0.6,
+      "simulation": 0.7,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1.15
+    }
+  },
+  "mega_platform_3": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 210,
+    "licenseCost": 45000,
+    "quad": "platform_expand",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "mega",
+    "maxProjectScale": 10,
+    "id": "mega_platform_3",
+    "startingSharePercentage": 0.125,
+    "displayKey": "PLATFORM_MEGA_EXPAND",
+    "display": "Mega 'Expand'",
+    "releaseDate": {
+      "year": 1998,
+      "month": 2
+    },
+    "expiryDate": {
+      "year": 2006,
+      "month": 5
+    },
+    "releaseTextKey": "PLATFORM_MEGA_EXPAND_RELEASE",
+    "releaseText": "Mega has released their new 'Expand' game console.",
+    "engineFeatureRequirements": [
+      "mega_platform_3_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 0.6,
+      "simulation": 0.7,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1.15
+    }
+  },
+  "mega_platform_4": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 200,
+    "licenseCost": 40000,
+    "quad": "platform_horizon",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "mega",
+    "maxProjectScale": 13,
+    "id": "mega_platform_4",
+    "startingSharePercentage": 0.1,
+    "displayKey": "PLATFORM_MEGA_HORIZON",
+    "display": "Mega 'Horizon'",
+    "releaseDate": {
+      "year": 2005,
+      "month": 2
+    },
+    "expiryDate": {
+      "year": 2012,
+      "month": 6
+    },
+    "releaseTextKey": "PLATFORM_MEGA_HORIZON_RELEASE",
+    "releaseText": "Mega has released their new 'Horizon' game console.",
+    "engineFeatureRequirements": [
+      "mega_platform_4_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 0.6,
+      "simulation": 0.7,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1.15
+    }
+  },
+  "mega_platform_5": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 50000,
+    "quad": "platform_beyond",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "mega",
+    "maxProjectScale": 17,
+    "id": "mega_platform_5",
+    "startingSharePercentage": 0.1,
+    "displayKey": "PLATFORM_MEGA_BEYOND",
+    "display": "Mega 'Beyond'",
+    "releaseDate": {
+      "year": 2011,
+      "month": 2
+    },
+    "expiryDate": {
+      "year": 2019,
+      "month": 4
+    },
+    "releaseTextKey": "PLATFORM_MEGA_BEYOND_RELEASE",
+    "releaseText": "Mega has released their new 'Beyond' game console.",
+    "engineFeatureRequirements": [
+      "mega_platform_5_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 0.6,
+      "simulation": 0.7,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1.15
+    }
+  },
+  "mega_platform_6": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 100,
+    "licenseCost": 50000,
+    "quad": "platform_forever",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "mega",
+    "maxProjectScale": 20,
+    "id": "mega_platform_6",
+    "startingSharePercentage": 0.1,
+    "displayKey": "PLATFORM_MEGA_FOREVER",
+    "display": "Mega Forever",
+    "releaseDate": {
+      "year": 2018,
+      "month": 2
+    },
+    "releaseTextKey": "PLATFORM_MEGA_FOREVER_RELEASE",
+    "releaseText": "Mega has released their new 'Forever' game console.",
+    "engineFeatureRequirements": [
+      "mega_platform_6_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 0.6,
+      "simulation": 0.7,
+      "horror": 1,
+      "adventure": 1.15,
+      "rpg": 1.15
+    }
+  },
+  "agari_platform_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_heghs",
+    "cutPerSale": 0.1,
+    "developmentTimeAffector": 1.3,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "agari",
+    "maxProjectScale": 4,
+    "id": "agari_platform_1",
+    "startingSharePercentage": 0.15,
+    "displayKey": "PLATFORM_AGARI_HEGHS",
+    "display": "HEGHS",
+    "releaseDate": {
+      "year": 1987,
+      "month": 1
+    },
+    "expiryDate": {
+      "year": 1992,
+      "month": 10
+    },
+    "releaseTextKey": "PLATFORM_AGARI_HEGHS_RELEASE",
+    "releaseText": "Agari has released their new 'HEGHS' game console.",
+    "engineFeatureRequirements": [
+      "agari_platform_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1.1,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "agari_platform_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 15000,
+    "quad": "platform_heghs",
+    "cutPerSale": 0.15,
+    "developmentTimeAffector": 1.15,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "agari",
+    "maxProjectScale": 7,
+    "id": "agari_platform_2",
+    "startingSharePercentage": 0.15,
+    "displayKey": "PLATFORM_AGARI_HEGHS_2",
+    "display": "HEGHS 2.0",
+    "releaseDate": {
+      "year": 1992,
+      "month": 5
+    },
+    "expiryDate": {
+      "year": 1997,
+      "month": 4
+    },
+    "releaseTextKey": "PLATFORM_AGARI_HEGHS_2_RELEASE",
+    "releaseText": "Agari has released their new 'HEGHS 2' game console.",
+    "engineFeatureRequirements": [
+      "agari_platform_2_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1.1,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "agari_platform_3": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 20000,
+    "quad": "platform_puma",
+    "cutPerSale": 0.2,
+    "developmentTimeAffector": 1,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "agari",
+    "maxProjectScale": 9,
+    "id": "agari_platform_3",
+    "startingSharePercentage": 0.125,
+    "displayKey": "PLATFORM_AGARI_PUMA",
+    "display": "Puma",
+    "releaseDate": {
+      "year": 1996,
+      "month": 2
+    },
+    "expiryDate": {
+      "year": 2004,
+      "month": 4
+    },
+    "releaseTextKey": "PLATFORM_AGARI_PUMA_RELEASE",
+    "releaseText": "Agari has released their new 'Puma' game console.",
+    "engineFeatureRequirements": [
+      "agari_platform_3_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1.1,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "agari_platform_4": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 30000,
+    "quad": "platform_xyu",
+    "cutPerSale": 0.25,
+    "developmentTimeAffector": 0.8,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "agari",
+    "maxProjectScale": 11,
+    "id": "agari_platform_4",
+    "startingSharePercentage": 0.125,
+    "displayKey": "PLATFORM_AGARI_XYU",
+    "display": "X.Y.U.",
+    "releaseDate": {
+      "year": 2002,
+      "month": 4
+    },
+    "expiryDate": {
+      "year": 2010,
+      "month": 4
+    },
+    "releaseTextKey": "PLATFORM_AGARI_XYU_RELEASE",
+    "releaseText": "Agari has released their new 'X.Y.U.' game console.",
+    "engineFeatureRequirements": [
+      "agari_platform_4_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1.1,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "agari_platform_5": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 40000,
+    "quad": "platform_bear",
+    "cutPerSale": 0.325,
+    "developmentTimeAffector": 0.6,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "agari",
+    "maxProjectScale": 15,
+    "id": "agari_platform_5",
+    "startingSharePercentage": 0.1,
+    "displayKey": "PLATFORM_AGARI_BEAR",
+    "display": "Bear",
+    "releaseDate": {
+      "year": 2008,
+      "month": 8
+    },
+    "expiryDate": {
+      "year": 2016,
+      "month": 4
+    },
+    "releaseTextKey": "PLATFORM_AGARI_BEAR_RELEASE",
+    "releaseText": "Agari has released their new 'Bear' game console.",
+    "engineFeatureRequirements": [
+      "agari_platform_5_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1.1,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "agari_platform_6": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 50000,
+    "quad": "platform_ultra",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.4,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "agari",
+    "maxProjectScale": 20,
+    "id": "agari_platform_6",
+    "startingSharePercentage": 0.1,
+    "displayKey": "PLATFORM_AGARI_ULTRA",
+    "display": "Ultra",
+    "releaseDate": {
+      "year": 2015,
+      "month": 2
+    },
+    "releaseTextKey": "PLATFORM_AGARI_ULTRA_RELEASE",
+    "releaseText": "Agari has released their new 'Ultra' game console.",
+    "engineFeatureRequirements": [
+      "agari_platform_6_support"
+    ],
+    "genreMatching": {
+      "fighting": 1,
+      "racing": 1.1,
+      "action": 1.15,
+      "sandbox": 1,
+      "strategy": 0.7,
+      "simulation": 0.8,
+      "horror": 1.15,
+      "adventure": 1,
+      "rpg": 1
+    }
+  },
+  "abacaxi_1": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_se",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "pineapple",
+    "maxProjectScale": 4,
+    "id": "abacaxi_1",
+    "startingSharePercentage": 0.15,
+    "displayKey": "ABACAXI_1",
+    "display": "Abacaxi SE",
+    "releaseDate": {
+      "year": 1987,
+      "month": 3
+    },
+    "expiryDate": {
+      "year": 1990,
+      "month": 1
+    },
+    "engineFeatureRequirements": [
+      "abacaxi_1_support"
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    }
+  },
+  "abacaxi_2": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_iii",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "pineapple",
+    "maxProjectScale": 5,
+    "id": "abacaxi_2",
+    "startingSharePercentage": 0.15,
+    "displayKey": "ABACAXI_2",
+    "display": "Abacaxi III",
+    "releaseDate": {
+      "year": 1990,
+      "month": 5
+    },
+    "expiryDate": {
+      "year": 1998,
+      "month": 4
+    },
+    "engineFeatureRequirements": [
+      "abacaxi_2_support"
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    }
+  },
+  "abacaxi_3": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_g4",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "pineapple",
+    "maxProjectScale": 11,
+    "id": "abacaxi_3",
+    "startingSharePercentage": 0.125,
+    "displayKey": "ABACAXI_3",
+    "display": "Abacaxi G4",
+    "releaseDate": {
+      "year": 1998,
+      "month": 1
+    },
+    "expiryDate": {
+      "year": 2003,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "abacaxi_3_support"
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    }
+  },
+  "abacaxi_4": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_g5",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "pineapple",
+    "maxProjectScale": 14,
+    "id": "abacaxi_4",
+    "startingSharePercentage": 0.125,
+    "displayKey": "ABACAXI_4",
+    "display": "Abacaxi G5",
+    "releaseDate": {
+      "year": 2002,
+      "month": 1
+    },
+    "expiryDate": {
+      "year": 2006,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "abacaxi_4_support"
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    }
+  },
+  "abacaxi_5": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_pro",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "startingQuad": "platform_pc_1",
+    "manufacturer": "pineapple",
+    "startingSharePercentage": 0.1,
+    "laterQuad": "platform_pc_2",
+    "month": 1,
+    "laterQuadYear": 2004,
+    "id": "abacaxi_5",
+    "displayKey": "ABACAXI_5",
+    "display": "Abacaxi Pro",
+    "releaseDate": {
+      "year": 2006,
+      "month": 1
+    },
+    "scaleProgression": [
+      {
+        "year": 2006,
+        "scale": 15
+      },
+      {
+        "year": 2007,
+        "scale": 16
+      },
+      {
+        "year": 2009,
+        "scale": 17
+      },
+      {
+        "year": 2010,
+        "scale": 18
+      },
+      {
+        "year": 2011,
+        "scale": 19
+      },
+      {
+        "year": 2012,
+        "scale": 20
+      }
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    },
+    "expiryDate": {
+      "year": 2030,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "abacaxi_5_support"
+    ]
+  },
+  "abacaxi_6": {
+    "frustrationMultiplier": 1,
+    "defaultAttractiveness": 150,
+    "licenseCost": 10000,
+    "quad": "platform_master",
+    "cutPerSale": 0.4,
+    "developmentTimeAffector": 0.5,
+    "postExpireOnMarketTime": 240,
+    "startingFakeGames": 10,
+    "manufacturer": "pineapple",
+    "maxProjectScale": 20,
+    "id": "abacaxi_6",
+    "startingSharePercentage": 0.1,
+    "displayKey": "ABACAXI_6",
+    "display": "Abacaxi Master",
+    "releaseDate": {
+      "year": 2025,
+      "month": 3
+    },
+    "engineFeatureRequirements": [
+      "abacaxi_6_support"
+    ],
+    "genreMatching": {
+      "fighting": 0.7,
+      "racing": 1.1,
+      "action": 1,
+      "sandbox": 1.15,
+      "strategy": 1.15,
+      "simulation": 1.15,
+      "horror": 1,
+      "adventure": 1,
+      "rpg": 1.05
+    }
+  }
+}

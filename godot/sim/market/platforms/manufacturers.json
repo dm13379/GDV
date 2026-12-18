@@ -1,0 +1,128 @@
+{
+  "cexpi": {
+    "minimumRatingOffsetForBonus": 0,
+    "platforms": [
+      "polystation_1",
+      "polystation_2",
+      "polystation_3",
+      "polystation_4",
+      "polystation_handheld_1",
+      "polystation_handheld_2"
+    ],
+    "exclusivityBonusGameCount": 4,
+    "ratingOffsetRemoveBonus": -5,
+    "startHealth": 0,
+    "id": "cexpi",
+    "exclusivityBonusGameRating": 7,
+    "fullExclusivityCutReduction": 0,
+    "partialExclusivityCutReduction": 0.5,
+    "displayKey": "CEXPI",
+    "display": "C-EXPI"
+  },
+  "hardmacro": {
+    "minimumRatingOffsetForBonus": 0,
+    "platforms": [
+      "pc",
+      "vertice",
+      "vertice_x",
+      "vertice_x2"
+    ],
+    "exclusivityBonusGameCount": 6,
+    "ratingOffsetRemoveBonus": -4,
+    "startHealth": 0,
+    "id": "hardmacro",
+    "exclusivityBonusGameRating": 7,
+    "fullExclusivityCutReduction": 0,
+    "partialExclusivityCutReduction": 0.5,
+    "displayKey": "HARDMACRO",
+    "display": "HardMacro"
+  },
+  "mintmendo": {
+    "minimumRatingOffsetForBonus": 0,
+    "platforms": [
+      "mintmendo_platform_1",
+      "mintmendo_platform_2",
+      "mintmendo_platform_3",
+      "mintmendo_platform_4",
+      "mintmendo_platform_5",
+      "mintmendo_platform_6",
+      "mintmendo_handheld_1",
+      "mintmendo_handheld_2",
+      "mintmendo_handheld_3",
+      "mintmendo_handheld_4",
+      "mintmendo_handheld_5",
+      "mintmendo_handheld_6"
+    ],
+    "exclusivityBonusGameCount": 5,
+    "ratingOffsetRemoveBonus": -2,
+    "startHealth": 0,
+    "id": "mintmendo",
+    "exclusivityBonusGameRating": 8,
+    "fullExclusivityCutReduction": 0,
+    "partialExclusivityCutReduction": 0.5,
+    "displayKey": "MINTMENDO",
+    "display": "Mintmendo"
+  },
+  "pineapple": {
+    "minimumRatingOffsetForBonus": 0,
+    "platforms": [
+      "pineapple_phone_1",
+      "abacaxi_1",
+      "abacaxi_2",
+      "abacaxi_3",
+      "abacaxi_4",
+      "abacaxi_5",
+      "abacaxi_6"
+    ],
+    "fullExclusivityCutReduction": 0,
+    "noBankruptcy": true,
+    "startHealth": 0,
+    "ratingOffsetRemoveBonus": -5,
+    "exclusivityBonusGameRating": 6,
+    "exclusivityBonusGameCount": 3,
+    "id": "pineapple",
+    "partialExclusivityCutReduction": 0.5,
+    "displayKey": "PINEAPPLE",
+    "display": "Pineapple"
+  },
+  "mega": {
+    "minimumRatingOffsetForBonus": 0,
+    "platforms": [
+      "mega_platform_1",
+      "mega_platform_2",
+      "mega_platform_3",
+      "mega_platform_4",
+      "mega_platform_5",
+      "mega_platform_6"
+    ],
+    "exclusivityBonusGameCount": 3,
+    "ratingOffsetRemoveBonus": -5,
+    "startHealth": 0,
+    "id": "mega",
+    "exclusivityBonusGameRating": 7.5,
+    "fullExclusivityCutReduction": 0,
+    "partialExclusivityCutReduction": 0.5,
+    "displayKey": "MANUFACTURER_MEGA",
+    "display": "Mega"
+  },
+  "agari": {
+    "minimumRatingOffsetForBonus": 0,
+    "platforms": [
+      "agari_platform_1",
+      "agari_platform_2",
+      "agari_platform_3",
+      "agari_platform_4",
+      "agari_platform_5",
+      "agari_platform_6"
+    ],
+    "exclusivityBonusGameCount": 5,
+    "ratingOffsetRemoveBonus": -5,
+    "startHealth": 0,
+    "id": "agari",
+    "exclusivityBonusGameRating": 7,
+    "fullExclusivityCutReduction": 0,
+    "partialExclusivityCutReduction": 0.5,
+    "displayKey": "MANUFACTURER_AGARI",
+    "display": "Agari"
+  }
+}
