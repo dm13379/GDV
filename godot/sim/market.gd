@@ -54,7 +54,7 @@ func reset(year: int, month: int, rng: RandomNumberGenerator, advertising: bool 
 	_year = year
 	_month = month
 	_time = (year - 1988) * 240 + (month - 1) * 20
-	reputation = 0.0
+	reputation = config.get("reputation", 0.0)
 	opinion = 500.0
 	sale_multiplier = config.get("sale_multiplier", 1.0)
 	trends.locked = not config.get("trends", true)
