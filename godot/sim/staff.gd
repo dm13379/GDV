@@ -1,6 +1,8 @@
 extends RefCounted
 
 signal refund(amount: int)
+signal offer_sent(role: String)
+signal listing_expired(role: String)
 signal unpaid(id: int)
 signal offer_resolved(id: int, accepted: bool)
 signal activity_proposed(activity: String)
@@ -10,6 +12,10 @@ const Recruitment = preload("res://sim/staff/recruitment.gd")
 const Activities = preload("res://sim/staff/activities.gd")
 
 var recruitment := Recruitment.new()
+var dialogue := preload("res://sim/staff/dialogue.gd").new()
+var management := preload("res://sim/staff/management.gd").new()
+var job_accept_chance: float = -1.0
+var floors: Dictionary = {}
 var activities := Activities.new()
 var employees: Dictionary[int, Employee] = {}
 var candidates: Dictionary[int, Employee] = {}
@@ -32,6 +38,7 @@ var _office: RefCounted
 func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictionary = {}) -> void:
 	bind_rng(rng)
 	salary_multiplier = multiplier
+	job_accept_chance = scenario.get("job_accept_chance", -1.0)
 	var player := recruitment.player_config(rng)
 	player.age = scenario.get("player_age", player.age)
 	player.learning_speed = scenario.get("learning_multiplier", 3.0)
@@ -46,6 +53,7 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 
 func bind_rng(rng: RandomNumberGenerator) -> void:
 	_rng = rng
+	dialogue.bind(self, rng)
 
 func _create(config: Dictionary) -> Employee:
 	var person := Employee.new()
@@ -58,8 +66,17 @@ func _create(config: Dictionary) -> Employee:
 func add_candidate(config: Dictionary) -> int:
 	var person := _create(config)
 	candidates[person.id] = person
-	_days_left[person.id] = config.get("days_left", _rng.randi_range(7, 28))
+	_days_left[person.id] = config.days_left if config.has("days_left") else _rng.randi_range(7, 28)
 	return person.id
+
+func accept_listing(id: int) -> bool:
+	var data := recruitment.remove_candidate(id)
+	if data.is_empty():
+		return false
+	var person := Employee.new()
+	person.restore(data)
+	_join(person)
+	return true
 
 func employ(config: Dictionary) -> int:
 	var person := _create(config)
@@ -70,16 +87,21 @@ func _join(person: Employee) -> void:
 	var id := person.id
 	employees[id] = person
 	person.team = 1
+	person.hired = _day
+	floors[id] = 1
 	_speed[id] = _rng.randi_range(72, 108)
 	_last_paid[id] = _day
 	if _office:
 		positions[id] = Vector2(_office.entrance())
 		_find_desk(id)
+	dialogue.join(person, _day)
+	management.on_hired(self, id)
 
 func hire(id: int) -> bool:
 	if not candidates.has(id) or offers.has(id):
 		return false
 	offers.append(id)
+	offer_sent.emit(candidates[id].role)
 	return true
 
 func withdraw(id: int) -> bool:
@@ -92,7 +114,9 @@ func fire(id: int) -> bool:
 	if not employees.has(id) or employees[id].player:
 		return false
 	var amount := activities.remove_employee(id)
-	for index: Dictionary in [employees, absent, training, positions, paths, _speed, _last_paid]:
+	dialogue.remove(id)
+	management.on_left(id)
+	for index: Dictionary in [employees, absent, training, positions, paths, floors, _speed, _last_paid]:
 		index.erase(id)
 	if amount > 0:
 		refund.emit(amount)
@@ -102,7 +126,7 @@ func available(id: int) -> bool:
 	return employees.has(id) and not absent.has(id)
 
 func can_research(id: int) -> bool:
-	return available(id) and not training.has(id)
+	return available(id) and not training.has(id) and not management.tasks.has(id)
 
 func leave(id: int, days: int) -> bool:
 	if not available(id) or days <= 0:
@@ -135,6 +159,7 @@ func rename_team(team: int, title: String) -> bool:
 func disband(team: int) -> bool:
 	if team == 1 or not teams.erase(team):
 		return false
+	management.assignments.erase(team)
 	for person: Employee in team_members(team):
 		person.team = 1
 	return true
@@ -147,8 +172,9 @@ func assign_team(id: int, team: int) -> bool:
 
 func team_efficiency(team: int = 1) -> float:
 	var members := team_members(team)
+	var boost: float = management.boost(self, team)
 	if members.size() <= 1:
-		return 1.0
+		return boost
 	var teamwork := 0.0
 	var charisma := 0.0
 	for person: Employee in members:
@@ -156,7 +182,10 @@ func team_efficiency(team: int = 1) -> float:
 		charisma += person.attributes.charisma
 	teamwork /= members.size()
 	var factor := lerpf(0.8, 1.0, teamwork / 30.0) if teamwork < 30.0 else lerpf(1.0, 1.2, (teamwork - 30.0) / 70.0)
-	return factor * (1.0 + 0.25 * charisma / members.size() / 10.0)
+	return factor * (1.0 + 0.25 * charisma / members.size() / 10.0) * boost
+
+func room_size(id: int) -> int:
+	return _office.room_size(employees[id].desk, employees) if _office else 0
 
 func set_office(office: RefCounted) -> void:
 	_office = office
@@ -166,7 +195,7 @@ func set_office(office: RefCounted) -> void:
 			_find_desk(id)
 
 func _find_desk(id: int) -> void:
-	for desk: int in _office.workstations().size():
+	for desk: int in _office.desk_positions().size():
 		if assign_desk(id, desk):
 			break
 
@@ -177,15 +206,16 @@ func assign_desk(id: int, desk: int) -> bool:
 		paths.erase(id)
 		training.erase(id)
 	else:
-		var desks: Array[Vector2i] = _office.workstations()
+		var desks: Array[Vector3i] = _office.desk_positions()
 		if desk >= desks.size():
 			return false
 		for other: Employee in employees.values():
 			if other.id != id and other.desk == desk:
 				return false
-		var start := Vector2i(Vector2(positions[id]).round())
+		var point := Vector2i(Vector2(positions[id]).round())
+		var start := Vector3i(point.x, point.y, floors[id])
 		if start != desks[desk]:
-			var route: Array[Vector2i] = _office.find_path(start, desks[desk])
+			var route: Array[Vector3i] = _office.find_route(start, desks[desk])
 			if route.is_empty():
 				return false
 			paths[id] = route
@@ -195,7 +225,7 @@ func assign_desk(id: int, desk: int) -> bool:
 	return true
 
 func practice(id: int, skill: String) -> bool:
-	if not available(id) or employees[id].desk < 0 or not employees[id].skills.has(skill):
+	if not available(id) or management.tasks.has(id) or employees[id].desk < 0 or not employees[id].skills.has(skill):
 		return false
 	training[id] = {"skill": skill, "remaining": 25, "interval": _rng.randf_range(1.0, 2.0)}
 	return true
@@ -210,11 +240,13 @@ func advance(delta: float, office: RefCounted) -> void:
 		var route: Array = paths[id]
 		var point: Vector2 = positions[id]
 		while distance > 0.0 and not route.is_empty():
-			var target := Vector2(route.front())
+			var tile: Vector3i = route.front()
+			var target := Vector2(tile.x, tile.y)
 			var length := point.distance_to(target)
 			point = point.move_toward(target, distance)
 			distance -= length
 			if distance >= 0.0:
+				floors[id] = tile.z
 				route.pop_front()
 		positions[id] = point
 		if route.is_empty():
@@ -237,6 +269,7 @@ func advance(delta: float, office: RefCounted) -> void:
 
 func on_day(day: int, rng: RandomNumberGenerator, funds: float = 0, reputation: float = 0) -> void:
 	_day = day
+	dialogue.before_day(day)
 	var desks: Array[int] = []
 	for person: Employee in employees.values():
 		if absent.has(person.id):
@@ -249,20 +282,24 @@ func on_day(day: int, rng: RandomNumberGenerator, funds: float = 0, reputation: 
 	for person: Employee in employees.values():
 		var bonus: Vector2 = effects.get(person.desk, Vector2.ZERO)
 		var loss := 1.75 if "workaholic" in person.traits else 1.0
-		var regen := maxf(0.0, 2.0 - 0.25 * person.denied_raises * loss + bonus.x)
+		var regen := maxf(0.0, (2.0 - 0.25 * person.denied_raises * loss + bonus.x) * dialogue.recovery(person.id))
 		var fatigue := person.days_without_vacation * loss / 60.0
 		if person.desk < 0:
 			fatigue *= 0.2
 		person.add_drive(1.0 if person.player else maxf(-1.0, regen - fatigue))
 		if available(person.id):
 			person.days_without_vacation += 1
+		dialogue.update(person, bonus.y)
+	management.on_day(self, day)
+	var years := floori(day / 240.0)
 	if candidates.size() < 25:
-		var years := floori(day / 240.0)
 		add_candidate(recruitment.generate(rng, "", years, 1988 + years, floori(day % 240 / 20.0) + 1))
 	for id: int in candidates.keys():
 		var applicant := candidates[id]
 		if withdraw(id):
 			var chance := recruitment.accept_chance(applicant.role, applicant.skills, reputation, funds)
+			if job_accept_chance >= 0.0:
+				chance = job_accept_chance
 			var accepted := rng.randf_range(1.0, 100.0) < chance
 			if accepted:
 				_join(applicant)
@@ -273,6 +310,8 @@ func on_day(day: int, rng: RandomNumberGenerator, funds: float = 0, reputation: 
 				continue
 		candidates.erase(id)
 		_days_left.erase(id)
+	for role: String in recruitment.advance_listings(rng, 1988 + years, floori(day % 240 / 20.0) + 1, _create):
+		listing_expired.emit(role)
 	activities.new_day(day, employees, rng)
 
 func salaries(now: float = -1.0) -> Array[int]:
@@ -293,6 +332,7 @@ func on_month(rng: RandomNumberGenerator, unpaid_from: int = -1, now: float = -1
 				person.funds += amounts[index]
 				_last_paid[person.id] = now
 			elif not person.player and rng.randi_range(1, 100) <= 5:
+				dialogue.unpaid(person.id)
 				unpaid.emit(person.id)
 				break
 			index += 1
@@ -303,6 +343,8 @@ func on_month(rng: RandomNumberGenerator, unpaid_from: int = -1, now: float = -1
 func snapshot() -> Dictionary:
 	var state := {
 		"employees": {}, "candidates": {}, "offers": offers, "teams": teams, "absent": absent,
+		"floors": floors, "job_accept_chance": job_accept_chance,
+		"dialogue": dialogue.snapshot(), "management": management.snapshot(),
 		"training": training, "positions": positions, "paths": paths, "speed": _speed,
 		"days_left": _days_left, "last_paid": _last_paid, "day": _day, "next_id": _next_id,
 		"next_team": _next_team, "salary_multiplier": salary_multiplier,
@@ -329,6 +371,10 @@ func restore(data: Dictionary) -> void:
 	offers.assign(state.offers)
 	teams.assign(state.teams)
 	absent = state.absent
+	floors = state.floors
+	job_accept_chance = state.job_accept_chance
+	dialogue.restore(state.dialogue)
+	management.restore(state.management)
 	training = state.training
 	positions = state.positions
 	paths = state.paths
