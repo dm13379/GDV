@@ -4,6 +4,7 @@ const Catalog = preload("res://sim/development/catalog.gd")
 const Engines = preload("res://sim/development/engines/catalog.gd")
 const Calendar = preload("res://sim/calendar.gd")
 const Employee = preload("res://sim/staff/employee.gd")
+const ENGINE_CATEGORIES := ["projection", "visual_features", "audio", "input", "development", "platform_support"]
 
 signal unlocked(kind: String, id: String, employee_id: int)
 
@@ -98,6 +99,42 @@ func begin(id: String, employee: Dictionary, year: int, month: int) -> bool:
 	return true
 
 
+func begin_auto(employee: Dictionary, year: int, month: int) -> bool:
+	if active.has(employee.id) or not employee.get("workplace", true):
+		return false
+	var pending := available(year, month)
+	var queue: Array[String] = []
+	for category: String in Catalog.NEW_CATEGORIES + ENGINE_CATEGORIES:
+		var order: Array = Engines.FEATURES.keys() if category in ENGINE_CATEGORIES else Catalog.TASK_ORDER
+		for i in range(order.size() - 1, -1, -1):
+			var id: String = order[i]
+			if id in pending and feature(id).category == category:
+				queue.append(id)
+	for id: String in queue:
+		if begin(id, employee, year, month):
+			active[employee.id].auto = true
+			active[employee.id].queue = queue
+			return true
+	return false
+
+
+func _continue_auto(task: Dictionary, employee: Dictionary, year: int, month: int) -> void:
+	for id: String in task.queue:
+		if not can_begin(id, employee, year, month):
+			continue
+		var data := feature(id)
+		var field: String = data.get("researchWorkField", data.workField)
+		if not task.practice.has(field):
+			task.practice[field] = _roll(field, "interval", 1, 2)
+		task.id = id
+		task.field = field
+		task.required = ceili(data.workAmount * 0.75)
+		task.work = 0
+		task.elapsed = 0.0
+		active[employee.id] = task
+		return
+
+
 func begin_design(kind: String, employee: Dictionary, day: float) -> bool:
 	if kind not in ["genre", "theme"] or employee.get("role") != "designer" or active.has(employee.id):
 		return false
@@ -117,7 +154,7 @@ func _assign(worker: int, id: String, kind: String, field: String, required: int
 	var practice := {"development": _roll("development", "interval", 1, 2)}
 	if kind == "tech":
 		practice[field] = _roll(field, "interval", 1, 2)
-	active[worker] = {"id": id, "kind": kind, "field": field, "required": required, "work": 0,
+	active[worker] = {"id": id, "kind": kind, "field": field, "required": required, "work": 0, "auto": false,
 			"progress_time": 0.0, "elapsed": 0.0, "interval": interval, "practice": practice}
 
 
@@ -133,7 +170,7 @@ func _roll(skill: String, kind: String, low: float, high: float) -> float:
 	return _rng.randf_range(low, high)
 
 
-func _practice(person: Employee, practice: Dictionary, delta: float) -> void:
+func _practice(person: Employee, practice: Dictionary, delta: float, books: Dictionary) -> void:
 	for skill: String in practice:
 		var dev := skill == "development"
 		var residue: float = practice[skill] - delta
@@ -142,6 +179,12 @@ func _practice(person: Employee, practice: Dictionary, delta: float) -> void:
 		while residue <= 0.0:
 			var gain := _roll(skill, "experience", 15 if dev else 5, 20 if dev else 10)
 			gain += minf(person.skills[skill], person.max_skill_level(skill) * 0.8)
+			if person.skills[skill] < person.max_skill_level(skill):
+				var boost: float = books.get(skill, 1.0)
+				# developer:setBookExperienceGainModifier adds the trait's 1.1 to a base of 1.
+				if boost > 1.0 and "bookworm" in person.traits:
+					boost *= 2.1
+				gain *= boost
 			person.increase_skill(skill, gain, 1, "research_task")
 			residue += practice[skill]
 			if residue > 0.0:
@@ -150,7 +193,7 @@ func _practice(person: Employee, practice: Dictionary, delta: float) -> void:
 				practice[skill] = _roll(skill, "interval", 1.5 if dev else 1, 2 if dev else 1)
 
 
-func work(employee: Dictionary, delta: float, _year: int, _month: int) -> bool:
+func work(employee: Dictionary, delta: float, year: int, month: int) -> bool:
 	if delta <= 0.0 or not active.has(employee.id) or not employee.get("workplace", true):
 		return false
 	var task: Dictionary = active[employee.id]
@@ -159,7 +202,7 @@ func work(employee: Dictionary, delta: float, _year: int, _month: int) -> bool:
 	if employee.has("person"):
 		var person: Employee = employee.person
 		var before := person.skill_boost("development") * person.skill_boost(task.field)
-		_practice(person, task.practice, delta)
+		_practice(person, task.practice, delta, employee.get("book_boosts", {}))
 		speed *= person.skill_boost("development") * person.skill_boost(task.field) / before
 	var progress_now: bool = task.kind == "tech" or task.progress_time <= 0.0
 	task.progress_time -= delta * speed
@@ -175,7 +218,10 @@ func work(employee: Dictionary, delta: float, _year: int, _month: int) -> bool:
 		var unlocked_ids := genres if task.kind == "genre" else themes
 		unlocked_ids.append(task.id)
 		_cooldown[employee.id] = employee.day + Calendar.DAYS_IN_MONTH * 6
-	unlocked.emit(task.kind, task.id, employee.id)
+	var completed_id: String = task.id
+	if task.auto:
+		_continue_auto(task, employee, year, month)
+	unlocked.emit(task.kind, completed_id, employee.id)
 	return true
 
 
