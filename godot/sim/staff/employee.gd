@@ -3,6 +3,7 @@ extends RefCounted
 signal level_gained
 
 const Recruitment = preload("res://sim/staff/recruitment.gd")
+const Appearance = preload("res://assets/portrait/appearance_data.gd")
 const BOOSTS := {
 	"development": {"vision": 0.25, "intelligence": 0.25},
 	"software": {"intelligence": 0.5},
@@ -88,6 +89,10 @@ func setup(person_id: int, config: Dictionary) -> void:
 	retirement_age = config.get("retirement_age", 65)
 	traits.assign(config.get("traits", []))
 	female = config.get("female", false)
+	if appearance.is_empty():
+		var portrait_rng := RandomNumberGenerator.new()
+		portrait_rng.seed = id
+		appearance = Appearance.generate(female, portrait_rng)
 	drive = config.get("drive", 100.0)
 	denied_raises = config.get("denied_raises", 0)
 	skills = config.get("skills", {}).duplicate()

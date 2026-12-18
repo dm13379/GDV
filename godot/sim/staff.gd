@@ -58,6 +58,9 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 	for role: String in Recruitment.ROLES:
 		add_candidate(recruitment.generate(rng, role))
 	var player := recruitment.player_config(rng)
+	var design: Dictionary = scenario.get("player", {})
+	if not design.is_empty():
+		_apply_design(player, design)
 	player.age = scenario.get("player_age", player.age)
 	player.retirement_age = rng.randi_range(55, 65)
 	player.learning_speed = scenario.get("learning_multiplier", 3.0)
@@ -65,6 +68,7 @@ func setup(rng: RandomNumberGenerator, multiplier: float = 1.0, scenario: Dictio
 		for skill: String in player.skills:
 			player.skills[skill] = scenario.skill_level
 	employ(player)
+	founder.gain_interest_knowledge(rng, true)
 	for person: Dictionary in scenario.get("employees", []):
 		employ(recruitment.generate(rng, person.role, 0, 1988, 1, 8, person.level))
 
@@ -150,13 +154,11 @@ func _remove_employee(id: int) -> void:
 	if amount > 0:
 		refund.emit(amount)
 
-func succeed_founder(config: Dictionary) -> bool:
-	if not founder_pending:
-		return false
+static func valid_character(config: Dictionary) -> bool:
 	var attributes: Dictionary = config.get("attributes", {})
 	var points := 16
 	for key: String in attributes:
-		if not founder.attributes.has(key) or attributes[key] < 0 or attributes[key] > 10:
+		if key not in ["intelligence", "vision", "charisma", "speed"] or attributes[key] < 0 or attributes[key] > 10:
 			return false
 		points -= int(attributes[key])
 	var traits: Array = config.get("traits", [])
@@ -169,14 +171,23 @@ func succeed_founder(config: Dictionary) -> bool:
 	for interest: String in interests:
 		if not Employee.INTEREST_KNOWLEDGE.has(interest) or interests.count(interest) > 1:
 			return false
-	var successor := recruitment.player_config(_rng)
+	return true
+
+static func _apply_design(person: Dictionary, config: Dictionary) -> void:
 	for key: String in ["full_name", "female", "appearance"]:
 		if config.has(key):
-			successor[key] = config[key]
-	successor.attributes = attributes
-	successor.attribute_points = points
-	successor.traits = traits
-	successor.interests = interests
+			person[key] = config[key]
+	for key: String in config.get("attributes", {}):
+		person.attributes[key] = int(config.attributes[key])
+		person.attribute_points -= int(config.attributes[key])
+	person.traits = config.get("traits", [])
+	person.interests = config.get("interests", [])
+
+func succeed_founder(config: Dictionary) -> bool:
+	if not founder_pending or not valid_character(config):
+		return false
+	var successor := recruitment.player_config(_rng)
+	_apply_design(successor, config)
 	successor.retirement_age = _rng.randi_range(55, 65)
 	successor.learning_speed = 1.0
 	for skill: String in successor.skills:
