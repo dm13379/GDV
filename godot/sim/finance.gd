@@ -3,7 +3,9 @@ extends RefCounted
 signal funds_changed(amount: float, balance: float)
 signal loan_changed(amount: int)
 signal monthly_expenses(salaries: float, office: float)
+signal engine_sale_due()
 signal interest_paid(amount: float)
+signal server_billing_due()
 signal loan_hint()
 signal imminent_bankruptcy(months: int)
 signal bankruptcy()
@@ -89,10 +91,12 @@ func close_month(new_month: int, office_costs: Dictionary = {}, salaries: Array 
 	if first_payment_done:
 		fund_change = 0.0
 		_pay_expenses(office_costs, salaries)
+		engine_sale_due.emit()
 		if loan > 0:
 			var payment: float = interest()
 			post(-payment, "loans")
 			interest_paid.emit(payment)
+		server_billing_due.emit()
 		if funds < 0.0 and not _loan_hint_shown:
 			_loan_hint_shown = true
 			loan_hint.emit()
