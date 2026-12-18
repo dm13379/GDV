@@ -76,6 +76,8 @@ func new_game(game_mode: String = "freeplay", level: String = "normal", seed_val
 	if config.is_empty():
 		return
 	config.merge(DIFFICULTIES[difficulty])
+	if options.has("player"):
+		config.player = options.player.duplicate(true)
 	for key: String in ["randomize_genre_theme", "randomize_genre_quality", "randomize_platforms", "randomize_starting"]:
 		config[key] = options.get(key, false)
 	clock = Calendar.new()
