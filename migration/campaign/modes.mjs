@@ -43,5 +43,7 @@ for (const name of ["standard", "tutorial_construction","tutorial_employees","tu
   modes[name]=mode
 }
 delete modes.standard
-writeFileSync("godot/sim/campaign/modes.gd","extends RefCounted\n\nconst DATA := "+JSON.stringify(modes,null,"\t")+"\n")
+const data = JSON.stringify(modes, (key, value) =>
+  key === "startFundMultipliers" ? value.map(n => JSON.rawJSON(Number.isInteger(n) ? n.toFixed(1) : String(n))) : value, "\t")
+writeFileSync("godot/sim/campaign/modes.gd","extends RefCounted\n\nconst DATA := "+data+"\n")
 
