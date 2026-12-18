@@ -6,7 +6,7 @@ signal reputation_change(amount: float)
 const Player := preload("res://sim/market/platforms/player.gd")
 const GENRES := ["action","adventure","horror","fighting","simulation","strategy","rpg","sandbox","racing"]
 const THEMES := ["military","government","undercover","medieval","scifi","fantasy","hospital","wilderness","postapoc","urban","worldwar","gamedev","cyberpunk","steampunk","ancient","bizarre","casino"]
-const FIELDS := ["active","licenses","total_users","platform_users","makers","advertising","advertisement_draws","advertisement_mismatch","advertised","games","background","year","elapsed","week","month","randomized","player_releases"]
+const FIELDS := ["active","licenses","total_users","platform_users","makers","advertising","advertisement_draws","advertisement_mismatch","advertised","games","background","background_draws","background_mismatch","replaying","year","elapsed","week","month","randomized","player_releases"]
 
 var defaults: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://sim/market/platforms/catalog.json"))
 var catalog: Dictionary = defaults.duplicate(true)
@@ -25,6 +25,9 @@ var advertisement_mismatch: Dictionary = {}
 var advertised := false
 var games: Array = []
 var background: Array = []
+var background_draws: Array = []
+var background_mismatch: Dictionary = {}
+var replaying := false
 var year := 1988
 var elapsed := 0.0
 var week := 0
@@ -46,6 +49,9 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	advertisement_mismatch.clear()
 	games.clear()
 	background.clear()
+	replaying = false
+	background_draws.clear()
+	background_mismatch.clear()
 	year = start_year
 	elapsed = (year - 1988) * 240 + (start_month - 1) * 20
 	month = 0
@@ -111,6 +117,9 @@ func _entry(data: Dictionary) -> Dictionary:
 		"expired":false,"revenue":0.0,"appeal":0.0}
 
 func _background_game(rng: RandomNumberGenerator, target: String = "") -> void:
+	if replaying:
+		_replay_game(target)
+		return
 	var roll := rng.randi_range(1, 53)
 	var rating := 10
 	for row: Array in [[5,1,3],[15,4,5],[35,6,7],[45,8,8],[51,9,9]]:
@@ -125,9 +134,44 @@ func _background_game(rng: RandomNumberGenerator, target: String = "") -> void:
 		var id: String = recipients[rng.randi_range(0, recipients.size()-1)]
 		if id not in ids:
 			ids.append(id)
+	_add_background(ids,rating,genre,theme)
+
+func _add_background(ids: Array, rating: int, genre: String, theme: String) -> void:
 	for id: String in ids:
 		active[id].appeal += rating
 	background.append({"ids":ids,"rating":rating,"genre":genre,"theme":theme,"time":elapsed})
+
+func replay_background(inputs: Array) -> bool:
+	if not games.is_empty() or week != 0:
+		return false
+	background_draws = inputs.duplicate(true)
+	background_mismatch.clear()
+	background.clear()
+	replaying = true
+	for id: String in active:
+		active[id].appeal = 0.0
+	for id: String in active:
+		for i: int in mini(80,int(catalog[id].startingFakeGames)):
+			_replay_game(id)
+			if not background_mismatch.is_empty():
+				return false
+	return true
+
+func _replay_game(target: String) -> void:
+	if not background_mismatch.is_empty():
+		return
+	var row: Array = [] if background_draws.is_empty() else background_draws.pop_front()
+	if row.is_empty() or not is_equal_approx(row[0],elapsed) or (not target.is_empty() and row[4][1] != target):
+		background_mismatch = {"time":elapsed,"target":target,"sample":row}
+		return
+	var ids: Array = []
+	for id: String in row[4]:
+		if not active.has(id):
+			background_mismatch = {"time":elapsed,"unavailable":id,"sample":row}
+			return
+		if id not in ids:
+			ids.append(id)
+	_add_background(ids,int(row[1]),row[3],row[2])
 
 func _change_users(id: String, delta: int) -> void:
 	var item: Dictionary = active[id]
@@ -279,8 +323,13 @@ func _monthly(rng: RandomNumberGenerator) -> void:
 			else:
 				active[id].expired = true
 	_release_due(rng)
-	for i: int in rng.randi_range(1,2):
-		_background_game(rng)
+	if replaying:
+		_replay_game("")
+		if not background_draws.is_empty() and is_equal_approx(background_draws[0][0],elapsed):
+			_replay_game("")
+	else:
+		for i: int in rng.randi_range(1,2):
+			_background_game(rng)
 	for i: int in range(background.size()-1,-1,-1):
 		var game: Dictionary = background[i]
 		if i >= 80 or game.time + 180 < elapsed:
