@@ -146,6 +146,7 @@ static func on_day(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumber
 			var anger: float = rules.angerOnPlayerStealSuccess if accepted else rules.angerOnPlayerStealFail
 			var intimidation: float = rules.intimidationOnPlayerStealSuccess if accepted else rules.intimidationOnPlayerStealFail
 			var relationship: float = cfg.stealEmployeeRelationshipChange if accepted else cfg.failStealEmployeeRelationshipChange
+			c.stealing_anger += 1.0
 			Slander.provoke(c, cfg, anger, intimidation, relationship, day, rng)
 			c.disabled_stealing = false
 		events.append({"kind": "offer_accepted" if accepted else "offer_declined", "employee": emp.duplicate(true)})
@@ -161,7 +162,7 @@ static func on_day(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumber
 static func on_week(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumberGenerator, player_reputation: float, player_staff: Array, last_attempt: float) -> Dictionary:
 	var rules: Dictionary = cfg.employeeStealing
 	var previous := maxf(last_attempt, c.get("last_steal", -1.0))
-	if c.get("disabled_stealing", false) or (previous >= 0 and day < previous + rules.cooldown):
+	if c.has("negotiation") or c.get("disabled_stealing", false) or (previous >= 0 and day < previous + rules.cooldown):
 		return {}
 	if player_reputation < cfg.get("threatToPlayerOnReputation", INF):
 		return {}
@@ -190,4 +191,65 @@ static func on_week(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumbe
 			best = {"kind": "steal_attempt", "employee": emp, "offer": cash}
 	if not best.is_empty():
 		c.last_steal = day
+		var person: Dictionary = best.employee
+		var target := Employee.new()
+		target.restore(person)
+		var matched := target.finalize_salary(target.unfinalized_salary + best.offer)
+		c.negotiation = {
+			"stage": "leaving", "employee_id": person.id, "full_name": person.full_name,
+			"salary": person.salary, "matched_salary": matched, "offer": best.offer,
+			"extra": target.finalize_salary(target.unfinalized_salary + 2.0 * best.offer) - matched
+		}
 	return best
+
+
+static func negotiate(c: Dictionary, cfg: Dictionary, choice: String, staff: RefCounted, day: float, rng: RandomNumberGenerator, bankrupt: bool) -> String:
+	var talk: Dictionary = c.get("negotiation", {})
+	if talk.is_empty():
+		return ""
+	if not staff.employees.has(talk.employee_id):
+		c.erase("negotiation")
+		return ""
+	if choice == "ask" and talk.stage == "leaving":
+		c.hostile = true
+		talk.stage = "offer"
+		return talk.stage
+	var worker: Employee = staff.employees[talk.employee_id]
+	var emp := worker.snapshot()
+	var rules: Dictionary = cfg.employeeStealing
+	if choice == "leave":
+		if not staff.fire(worker.id):
+			return ""
+		emp.base_salary += talk.offer
+		emp.salary = talk.matched_salary
+		emp.player_cooldown = day + 60.0
+		emp.team = 0
+		emp.desk = -1
+		_hire(c, cfg, emp, day, rng)
+		c.stolen = int(c.get("stolen", 0)) + 1
+		c.anger = minf(200.0, c.anger + rules.angerOnStealSuccess)
+		c.intimidation = minf(200.0, c.intimidation + rules.intimidationOnStealSuccess)
+		c.erase("negotiation")
+		return "left"
+	if not ((choice == "match" and talk.stage == "offer") or (choice == "bonus" and talk.stage == "declined")):
+		return ""
+	var extra: int = talk.extra if choice == "bonus" else 0
+	var chance := 30.0 + 2.0 * absf(day - emp.hired) + 0.05 * extra
+	chance -= 10 * int(emp.get("denied_vacations", 0)) + 5 * int(emp.denied_raises)
+	for boss: Employee in staff.employees.values():
+		if boss.player:
+			chance += 2.0 * float(boss.attributes.charisma)
+			if "silver_tongue" in boss.traits:
+				chance += 10.0
+			break
+	if minf(90.0, chance) / (2.0 if bankrupt else 1.0) <= rng.randi_range(1, 100):
+		talk.stage = "declined" if choice == "match" else "final"
+		return talk.stage
+	worker.base_salary += talk.offer + extra
+	worker.salary = worker.finalize_salary(worker.unfinalized_salary)
+	worker.rival_cooldown = day + 60.0
+	c.failed_steals = int(c.get("failed_steals", 0)) + 1
+	c.anger = minf(200.0, c.anger + rules.angerOnStealFail)
+	c.intimidation = minf(200.0, c.intimidation + rules.intimidationOnStealFail)
+	c.erase("negotiation")
+	return "stayed"
