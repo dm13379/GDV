@@ -47,7 +47,7 @@ do
     sample("pause")
     timeline:resume()
     sample("resume")
-    while timeline:getYear() < 1989 do
+    local function advance()
         while timeline:isPaused() do
             local window = assert(frameController.allFrames[frameController:getFrameCount()])
             record("choice", frame, window:getTitle(), 1)
@@ -56,8 +56,40 @@ do
         assert(timeline:getSpeed() > 0)
         tick()
     end
+    while timeline:getYear() < 1989 do advance() end
     record("year", frame, timeline:getYear(), timeline:getTime(), studio:getFunds(), studio:getLoan())
     for _, name in ipairs(names) do
         events:removeFunctionReceiver(observer, timeline.EVENTS[name])
+    end
+    local research = task:getData("research_task")
+    research:setupResearchableTasks()
+    local employee, feature
+    for _, candidate in ipairs(studio:getEmployees()) do
+        record("employee", candidate:getUniqueID(), candidate:hasWorkplace(), candidate:canResearch())
+        if candidate:canResearch() then
+            for _, item in ipairs(research:getResearchableTasks()) do
+                if item:canResearch(candidate) == true then
+                    employee, feature = candidate, item
+                    break
+                end
+            end
+        end
+        if employee then break end
+    end
+    assert(feature, "No available researcher for " .. #research:getResearchableTasks() .. " features")
+    local field = feature:getResearchWorkField()
+    local work = game.createResearchTask(feature.id)
+    employee:setTask(work)
+    record("assign", frame, employee:getUniqueID(), feature.id, field, work.requiredWork, work.timeToProgress)
+    local function snapshot()
+        record("research", frame, timeline:getTime(), work.finishedWork, work.progressTime,
+            employee:getSkillLevel("development"), employee:getSkillExperience("development"),
+            employee:getSkillLevel(field), employee:getSkillExperience(field), studio:isFeatureResearched(feature.id))
+    end
+    snapshot()
+    while not studio:isFeatureResearched(feature.id) do
+        local before = work.finishedWork
+        advance()
+        if before ~= work.finishedWork or studio:isFeatureResearched(feature.id) then snapshot() end
     end
 end
