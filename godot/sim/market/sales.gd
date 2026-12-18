@@ -24,9 +24,9 @@ var _low_weeks := 0
 var _returned := false
 
 
-func setup(project: Dictionary, platforms: Platforms) -> void:
+func setup(project: Dictionary, platforms: Platforms, player: bool = true) -> void:
 	game = project
-	platforms.register_game(game.platforms, game.genre, game.theme, game.rating)
+	platforms.register_game(game.platforms, game.genre, game.theme, game.rating, player)
 	_enter_market(platforms)
 
 
@@ -151,7 +151,8 @@ func on_week(time: float, reputation: float, trend: float, platforms: Platforms,
 			continue
 		var potential := demand * multiplier * platforms.saturation(id, game.genre, game.theme) * platforms.purchase_ratio(id) * platforms.genre_match(id, game.genre) / float(game.get("issue_factor", 1.0))
 		var copies := maxf(0.0, minf(roundf(potential), minf(remaining, users * 0.3)))
-		if delay <= 0.0 and game.get("can_pirate", true) and platforms.can_pirate(id):
+		# project.lua:5973 checks the method object self.canPirate, which is always truthy.
+		if delay <= 0.0 and platforms.can_pirate(id):
 			var stolen := floori(copies * piracy)
 			pirated_copies += stolen
 			copies -= stolen
