@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Platforms = preload("res://sim/market/platforms.gd")
+const Editions = preload("res://sim/development/editions.gd")
 const AUDIENCE := {
 	"everyone": {"action":1.0, "adventure":1.05, "horror":0.5, "simulation":0.5, "fighting":0.75, "strategy":0.5, "rpg":0.75, "sandbox":1.15, "racing":1.15},
 	"teen": {"action":1.05, "adventure":1.15, "horror":1.0, "simulation":1.15, "fighting":1.15, "strategy":1.15, "rpg":1.0, "sandbox":1.05, "racing":1.05},
@@ -37,7 +38,7 @@ func return_to_market(platforms: Platforms) -> void:
 
 func _enter_market(platforms: Platforms) -> void:
 	active = true
-	_allocate_editions()
+	Editions.allocate(game)
 	_initial_sales = -1
 	_last_time = -1.0
 	_low_weeks = 0
@@ -53,32 +54,15 @@ func _enter_market(platforms: Platforms) -> void:
 		_price_factor *= maxf(0.1, 1.0 / (1.0 + pow(-distance - 0.7, 1.5)))
 
 
-func _allocate_editions() -> void:
-	var editions: Array = game.get("editions", [])
-	if editions.is_empty():
-		return
-	var exponent := log(100.0) / log(game.price + 10.0)
-	var total := 0.0
-	for edition: Dictionary in editions:
-		var drop: float = pow(edition.price - game.price, exponent) - edition.value * 0.07 * edition.desire
-		edition.divider = maxf(drop, 1.0) if drop >= 0.0 else -0.5 / drop
-		total += edition.divider
-		if not edition.has("free_buffer"):
-			edition.free_buffer = 10000 if edition.produce_cost > 0 else 0
-	for edition: Dictionary in editions:
-		edition.fraction = (1.0 - edition.divider / total) / (editions.size() - 1) if editions.size() > 1 else 1.0
-	var regular: Dictionary = editions[0]
-	# All ten collectible items contribute their value less production cost to the maximum.
-	game.edition_boost = 1.0 + minf(0.4, sqrt(regular.value / 116.5 * regular.desire))
-
-
 func _sale_price(units: int) -> float:
 	var editions: Array = game.get("editions", [])
 	if editions.is_empty():
 		return game.price
 	var price := 0.0
 	for edition: Dictionary in editions:
-		var copies := ceili(units * edition.fraction)
+		# Below-base edition prices can yield NaN. Lua's math.max(0, share) retains zero.
+		var share: float = units * edition.fraction
+		var copies := ceili(share if share > 0.0 else 0.0)
 		var prepaid := mini(copies, edition.free_buffer)
 		edition.free_buffer -= prepaid
 		edition.sales = edition.get("sales", 0) + copies
