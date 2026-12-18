@@ -34,6 +34,10 @@ function love.run()
         love.update(1/60)
     end
     assert(game.mainState)
+    if not fs.loadedModDirectories[1] then
+        record("paths",fs.getWorkingDirectory(),fs.getSourceBaseDirectory(),fs.isFused())
+        record("discovery",fs.isDirectory(BASE_GAME_FOLDER.."mods"),unpack(fs.failedLoadModDirectories))
+    end
     record("mod",fs.loadedModDirectories[1],unpack(output))
     assert(fs.loadedModDirectories[1]=="mod example")
     assert(output[1]=="other file loaded!" and output[2]=="example mod main.lua was loaded successfully!")

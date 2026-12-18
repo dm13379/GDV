@@ -10,11 +10,15 @@ if (!inputs.length) throw Error("未找到旧存档")
 mkdirSync("reports", {recursive:true})
 const work = mkdtempSync(resolve("reports/compat-"))
 const game = join(work, "game")
+const runtime = join(work,"runtime")
 const results = []
 const hash = path => createHash("sha256").update(readFileSync(path)).digest("hex")
 try {
   cpSync("project", game, {recursive:true})
-  cpSync("runtime/mods/mod example", join(work,"mods/mod example"), {recursive:true})
+  mkdirSync(runtime)
+  for (const file of JSON.parse(readFileSync("tools/runtime.json","utf8")))
+    cpSync(join("runtime",file),join(runtime,file))
+  cpSync("runtime/mods/mod example", join(runtime,"mods/mod example"), {recursive:true})
   for (const file of ["main.lua","conf.lua"]) {
     renameSync(join(game,file),join(game,"original_"+file))
     cpSync(join("tools/compat",file),join(game,file))
@@ -30,8 +34,8 @@ try {
       if (existsSync(file)) files.set(file,cfg)
     }
     for (const [file,target] of files) cpSync(file,join(dir,target))
-    const result = spawnSync(resolve("runtime/love.exe"),[game],{
-      cwd:work, timeout:90000, encoding:"utf8",
+    const result = spawnSync(join(runtime,"love.exe"),[game],{
+      cwd:runtime, timeout:90000, encoding:"utf8",
       env:{...process.env, APPDATA:dir, LOCALAPPDATA:dir, GDS_TRACE:log, ALSOFT_DRIVERS:"null"}
     })
     const trace = existsSync(log) ? readFileSync(log,"utf8").trim().split(/\r?\n/) : []
