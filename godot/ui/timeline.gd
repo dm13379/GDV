@@ -3,7 +3,6 @@ extends Control
 signal closed
 
 const Session := preload("res://sim/session.gd")
-const SaveHistory := preload("save_history.gd")
 const Calendar := preload("res://sim/calendar.gd")
 const Events := preload("events.gd")
 const Contracts := preload("res://sim/business/contracts.gd")
@@ -12,7 +11,7 @@ var _game: Session
 var _columns := HBoxContainer.new()
 
 
-func bind(session: Session, _history: SaveHistory) -> void:
+func bind(session: Session) -> void:
 	_game = session
 	var center := CenterContainer.new()
 	add_child(center)
