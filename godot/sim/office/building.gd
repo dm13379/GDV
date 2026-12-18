@@ -199,9 +199,32 @@ static func _fits(level: Dictionary, id: String, pos: Vector2i, rotation: int) -
 	return id != "door" or _door_fits(level, pos, side)
 
 
+func _fits_floors(id: String, pos: Vector2i, rotation: int, floor_number: int) -> bool:
+	var level := _owned_level(pos, floor_number)
+	if not _fits(level, id, pos, rotation):
+		return false
+	if id != "staircase":
+		return true
+	for obj: Dictionary in level.objects:
+		if obj["class"] == id and not obj.get("upper", false):
+			return false
+	return _fits(_owned_level(pos, floor_number + 1), id, pos, rotation)
+
+
+func _install(level: Dictionary, obj: Dictionary, floor_number: int) -> void:
+	level.objects.append(obj)
+	reindex(level)
+	if obj["class"] == "staircase":
+		var above := _owned_level(Vector2i(obj.x, obj.y), floor_number + 1)
+		var landing := obj.duplicate()
+		landing.upper = true
+		above.objects.append(landing)
+		reindex(above)
+
+
 func can_place(id: String, pos: Vector2i, rotation: int, floor_number: int = 1) -> bool:
 	return id in Catalog.OBJECTS and Catalog.OBJECTS[id].purchasable and (
-			finance.funds >= Catalog.OBJECTS[id].cost and _fits(_owned_level(pos, floor_number), id, pos, rotation))
+			finance.funds >= Catalog.OBJECTS[id].cost and _fits_floors(id, pos, rotation, floor_number))
 
 
 func place(id: String, pos: Vector2i, rotation: int, floor_number: int = 1) -> bool:
@@ -209,14 +232,21 @@ func place(id: String, pos: Vector2i, rotation: int, floor_number: int = 1) -> b
 		return false
 	var level := _owned_level(pos, floor_number)
 	_pay(Catalog.OBJECTS[id].cost)
-	level.objects.append({"x": pos.x, "y": pos.y, "class": id, "rotation": rotation, "purchase_day": current_day})
-	reindex(level)
+	_install(level, {"x": pos.x, "y": pos.y, "class": id, "rotation": rotation,
+			"purchase_day": current_day, "progressionLevel": 1}, floor_number)
 	revision += 1
 	return true
 
 
-func _detach(level: Dictionary, obj: Dictionary) -> void:
+func _detach(level: Dictionary, obj: Dictionary, floor_number: int) -> void:
 	level.objects.erase(obj)
+	if obj["class"] == "staircase":
+		var above := _owned_level(Vector2i(obj.x, obj.y), floor_number + 1)
+		for landing: Dictionary in above.objects:
+			if landing.get("upper", false) and landing.x == obj.x and landing.y == obj.y:
+				above.objects.erase(landing)
+				break
+		reindex(above)
 	if obj["class"] == "door":
 		_set_wall(level.tiles, Vector2i(obj.x, obj.y), SIDES.find(obj.rotation), 0)
 	reindex(level)
@@ -228,19 +258,25 @@ func move(from: Vector2i, to: Vector2i, rotation: int, floor_number: int = 1) ->
 	if source.is_empty() or destination.is_empty() or not source.occupied.has(from):
 		return false
 	var obj: Dictionary = source.occupied[from]
+	if obj.get("upper", false):
+		return move(from, to, rotation, floor_number - 1)
 	if obj.get("main", false):
 		return false
-	var index: int = source.objects.find(obj)
-	_detach(source, obj)
-	if not _fits(destination, obj["class"], to, rotation):
-		source.objects.insert(index, obj)
+	var old_objects: Array = source.objects.duplicate()
+	var above := _owned_level(from, floor_number + 1) if obj["class"] == "staircase" else {}
+	var old_upper: Array = above.objects.duplicate() if not above.is_empty() else []
+	_detach(source, obj, floor_number)
+	if not _fits_floors(obj["class"], to, rotation, floor_number):
+		source.objects = old_objects
 		reindex(source)
+		if not above.is_empty():
+			above.objects = old_upper
+			reindex(above)
 		return false
 	obj.x = to.x
 	obj.y = to.y
 	obj.rotation = rotation
-	destination.objects.append(obj)
-	reindex(destination)
+	_install(destination, obj, floor_number)
 	revision += 1
 	return true
 
@@ -250,13 +286,15 @@ func sell(pos: Vector2i, floor_number: int = 1) -> bool:
 	if level.is_empty() or not level.occupied.has(pos):
 		return false
 	var obj: Dictionary = level.occupied[pos]
+	if obj.get("upper", false):
+		return sell(pos, floor_number - 1)
 	if obj.get("main", false):
 		return false
 	var definition: Dictionary = Catalog.OBJECTS[obj["class"]]
 	var age := current_day - float(obj.get("purchase_day", 0.0))
 	var factor := lerpf(definition.maxSellPrice, definition.minSellPrice, minf(age / definition.timeUntilLowestSellPrice, 1.0))
 	var refund := roundi((definition.cost - definition.baseCost) * factor + definition.baseCost)
-	_detach(level, obj)
+	_detach(level, obj, floor_number)
 	_pay(-refund)
 	revision += 1
 	return true
