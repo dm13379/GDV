@@ -3,6 +3,52 @@ import { join } from 'node:path'
 
 export function migrate(root) {
   const game = join(root, 'game')
+  const filesystem = join(root, 'engine/extrafilesystem.lua')
+  const source = readFileSync(filesystem, 'utf8')
+  const begin = source.indexOf('function love.filesystem.getModsFolder(')
+  const endLoad = source.indexOf('function love.filesystem.loadLocalMod(')
+  if (begin < 0 || endLoad <= begin) throw Error('无法识别模组发现代码')
+  // The virtual source mount and process working directory can point to different folders.
+  writeFileSync(filesystem, source.slice(0, begin)
+    .replace(/function love\.filesystem\.getModFolder\([\s\S]*?(?=function love\.filesystem\.clearFilesystem)/, '')
+    .replace('love.filesystem.loadedMods = {}', 'love.filesystem.loadedMods = 0') + `function love.filesystem.loadMods()
+	local fs = love.filesystem
+	local source = RELEASE and fs.getWorkingDirectory() or fs.getSource()
+	local dirs = fs.getCurrentDirectory()
+
+	for _, path in ipairs(dirs) do
+		fs.clearCurrentDirectory(path)
+	end
+
+	fs.setCurrentDirectory(source)
+
+	local folders = {}
+
+	for _, folder in ipairs(fs.getDirectoryItems(fs.modFolder)) do
+		if fs.isDirectory(fs.modFolder .. folder) then
+			table.insert(folders, folder)
+		end
+	end
+
+	fs.clearCurrentDirectory(source)
+
+	for _, folder in ipairs(folders) do
+		local path = source .. "/" .. fs.modFolder .. folder .. "/files/"
+
+		if fs.loadLocalMod(path, folder) then
+			table.insert(fs.loadedModDirectories, folder)
+			fs.loadedMods = fs.loadedMods + 1
+		else
+			table.insert(fs.failedLoadModDirectories, folder)
+		end
+	end
+
+	for _, path in ipairs(dirs) do
+		fs.setCurrentDirectory(path)
+	end
+end
+
+` + source.slice(endLoad))
   const read = name => readFileSync(join(game, name), 'utf8')
   const write = (name, text) => writeFileSync(join(game, name), text)
 
