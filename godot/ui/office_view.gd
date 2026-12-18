@@ -5,6 +5,8 @@ const Catalog = preload("res://sim/office/catalog.gd")
 const Atlas = preload("res://ui/office/atlas.gd")
 const FloorVariants = preload("res://ui/office/floor_variants.gd")
 const Avatar = preload("res://ui/office/avatar.gd")
+const Preferences = preload("res://ui/preferences.gd")
+const LibraryView = preload("res://ui/office/library_view.gd")
 const TILE := 48.0
 const SIDES := [1, 2, 4, 8]
 const DIRECTIONS := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]
@@ -17,6 +19,9 @@ var rain := preload("res://ui/office/rain.gd").new()
 var sunlight := Color.WHITE
 var illumination := Color.WHITE
 var last_frame := -1
+var library_window: LibraryView
+var shading := preload("res://ui/office/shading.gd").new()
+var pedestrians := preload("res://ui/office/pedestrians.gd").new()
 var light_grid: Dictionary[Vector2i, Color] = {}
 var floor_number := 1
 var focus_cell := Vector2.ZERO
@@ -39,6 +44,7 @@ func bind(value: Session) -> void:
 	session = value
 	session.campaign.effect_requested.connect(_campaign_effect)
 	rain.bind(self, session.office.weather)
+	pedestrians.bind(session)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip_contents = true
 	floor_number = 1
@@ -68,6 +74,10 @@ func _center_on(building: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if not session:
 		return
+	if shading.invalidate([session.office.get_instance_id(), session.office.revision, floor_number, Preferences.cast_shadows, Preferences.lightmap_size, Preferences.ao_samples]):
+		queue_redraw()
+	if not editing_map and pedestrians.advance(delta):
+		queue_redraw()
 	var weather := session.office.weather
 	var clock := session.clock
 	var lit := Color.WHITE if editing_map else weather.sunlight(clock.time)
@@ -175,7 +185,13 @@ func _draw() -> void:
 			_sprite(key, screen_at(cell), deg_to_rad(puddle.x), Vector2.ONE * 2, Color(1, 1, 1, puddle.z))
 	for obj: Dictionary in data.decorationObjects:
 		_object(obj)
-	for building: Dictionary in session.office.buildings:
+	if not editing_map:
+		pedestrians.draw(self)
+		if Preferences.cast_shadows:
+			for entry: Dictionary in session.office.buildings:
+				shading.shadow(self, entry.levels[0].tiles, visible_cells, session.clock.time, zoom)
+	for index in session.office.buildings.size():
+		var building: Dictionary = session.office.buildings[index]
 		var roof := editing_roof or (not building.owned and not editing_map)
 		illumination = sunlight
 		var levels: Array = building.levels
@@ -189,11 +205,14 @@ func _draw() -> void:
 					light = maxf(light, level.brightness.get(cell, 0.0))
 					illumination = Color.WHITE if editing_map else Color(light, light, light)
 					light_grid[cell] = illumination
+					illumination = Color.WHITE
 				_tile(tile.roof if roof else tile.id, screen_at(Vector2(cell) + Vector2.ONE * 0.5))
 		if roof:
 			for obj: Dictionary in building.roofObjects:
 				_object(obj, true)
 			continue
+		if not editing_map:
+			shading.lightmap(self, index, level, zoom, 110.0 / 255 if panel.visible else minf(sunlight.v, 30.0 / 255))
 		for cell: Vector2i in tiles:
 			if visible_cells.has_point(cell):
 				illumination = light_grid[cell]
@@ -337,7 +356,8 @@ func _purchase(index: int, add_level: bool) -> void:
 		return
 	var success: bool = session.office.add_floor(index) if add_level else session.office.buy(index)
 	if success:
-		session.dispatch("officeBuilding.EVENTS.FLOOR_PURCHASED" if add_level else "officeBuilding.EVENTS.PURCHASED", {"building": session.office.buildings[index].id})
+		if add_level:
+			session.dispatch("officeBuilding.EVENTS.FLOOR_PURCHASED", {"building": session.office.buildings[index].id})
 		_change_floor(index, session.office.buildings[index].levels.size())
 		_choose("Offices")
 	else:
@@ -368,11 +388,11 @@ func _apply() -> void:
 	elif category == "Expand":
 		var index: int = office.building_at(cursor)
 		success = index >= 0 and office.expand(index, SIDES[side], selection)
-	if success:
-		var action: String = {"Objects": "PLACED_OBJECT", "Floors": "BOUGHT_TILE", "Walls": "BOUGHT_WALL", "Move": "FINISHED_MOVING_OBJECT", "Sell": "POST_REMOVED_OBJECT", "Expand": "EXPANDED_OFFICE"}[category]
+	if success and category != "Expand":
+		var action: String = {"Objects": "PLACED_OBJECT", "Floors": "BOUGHT_TILE", "Walls": "BOUGHT_WALL", "Move": "FINISHED_MOVING_OBJECT", "Sell": "POST_REMOVED_OBJECT"}[category]
 		if category == "Walls" and selection == 0:
 			action = "REMOVED_WALL"
-		session.dispatch("studio.expansion.EVENTS." + action, _office_facts())
+		session.dispatch("studio.expansion.EVENTS." + action, session.office.construction_counts())
 		if category == "Objects":
 			session.dispatch("studio.expansion.EVENTS.POST_PLACED_OBJECT")
 	feedback.text = "" if success else tr("Cannot build here")
@@ -406,7 +426,9 @@ func _gui_input(event: InputEvent) -> void:
 					_apply()
 				else:
 					var index: int = session.office.building_at(cursor)
-					if index >= 0 and not session.office.buildings[index].owned:
+					if index >= 0 and session.office.buildings[index].owned:
+						_open_shelf(session.office.buildings[index])
+					elif index >= 0:
 						panel.show()
 						_choose("Offices")
 			elif event.button_index == MOUSE_BUTTON_RIGHT and panel.visible:
@@ -439,25 +461,6 @@ func _get_tooltip(at_position: Vector2) -> String:
 
 
 
-func _office_facts() -> Dictionary:
-	var objects: Dictionary = {}
-	var toilets := 0
-	for building in session.office.buildings:
-		if not building.owned:
-			continue
-		for level: Dictionary in building.levels:
-			var rooms: Dictionary = {}
-			for obj: Dictionary in level.objects:
-				if not obj.valid:
-					continue
-				var key: String = obj["class"]
-				objects[key] = objects.get(key, 0) + 1
-				if key == "toilet":
-					rooms[obj.room] = true
-			toilets += rooms.size()
-	return {"workplaces": session.office.desk_positions().size(), "objects": objects, "rooms": {"TOILET": toilets}}
-
-
 func _campaign_effect(effect: Dictionary) -> void:
 	if effect.has("moveCameraToBuilding"):
 		for building in session.office.buildings:
@@ -465,3 +468,23 @@ func _campaign_effect(effect: Dictionary) -> void:
 				_center_on(building)
 				session.dispatch.call_deferred("camera.EVENTS.APPROACH_FINISHED")
 				return
+
+func library_open() -> bool:
+	return is_instance_valid(library_window) and library_window.visible
+
+
+func _open_shelf(building: Dictionary) -> void:
+	if floor_number > building.levels.size() or library_open():
+		return
+	for item: Dictionary in building.levels[floor_number - 1].objects:
+		if item["class"] != "bookshelf":
+			continue
+		var extent: Vector2i = Catalog.OBJECTS.bookshelf.size
+		if item.rotation in [2, 8]:
+			extent = Vector2i(extent.y, extent.x)
+		if Rect2i(Vector2i(item.x, item.y), extent).has_point(cursor):
+			library_window = LibraryView.new()
+			add_child(library_window)
+			library_window.open(session, item)
+			return
+
