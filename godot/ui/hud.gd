@@ -21,6 +21,9 @@ var _week: ColorRect
 var _speeds: Array[TextureButton] = []
 
 
+var _buttons: Dictionary[String, TextureButton] = {}
+var _requests: Label
+var _stage := -1
 var _office: Office
 var _floor_label: Label
 var _pending := 0.0
@@ -80,12 +83,33 @@ func bind(session: Session, office: Office) -> void:
 	_socket(bottom, 114, "staff", "Employees and Activities", Vector2(181, 55), Vector2(86, 162))
 	_socket(bottom, 210, "business", "Finances", Vector2(172, 120), Vector2(151, 185))
 	_socket(bottom, 306, "build", "Office Expansion", Vector2(444, 0), Vector2(367, 130))
+	_requests = _label(_buttons.staff, 40, 36)
+	_requests.position.y = -10
+	_requests.modulate = Color("ffce59")
+	_requests.add_theme_constant_override("outline_size", 6)
+	_requests.add_theme_color_override("font_outline_color", Color("311e0b"))
 	_process(0.0)
 
 
 func _process(_delta: float) -> void:
 	if _session == null:
 		return
+	var config := _session.campaign.config
+	if _stage != config.hud:
+		_stage = config.hud
+		var x := 18
+		for id: String in _buttons:
+			var socket := _buttons[id].get_parent_control()
+			socket.visible = not ((id == "projects" and _stage in [1, 2]) or (id == "staff" and _stage == 1))
+			if socket.visible:
+				socket.position.x = x
+				x += 96
+		_buttons.staff.get_parent_control().get_parent_control().size.x = x
+	_buttons.projects.disabled = "projectsMenu.OPEN_MENU_ACTION" in config.restrictions
+	_buttons.projects.tooltip_text = tr("The Projects menu is currently unavailable, please check back later.") if _buttons.projects.disabled else tr("Projects")
+	var pending: int = _session.staff.dialogue.pending.size() + _session.staff.recruitment.pending.size()
+	_requests.visible = pending > 0
+	_requests.text = str(pending)
 	var clock := _session.clock
 	_date.text = tr("YEAR/MONTH W WEEK").replace("YEAR", str(clock.year)).replace("MONTH", str(clock.month)).replace("WEEK", str(maxi(clock.week, 1)))
 	_week.size = Vector2(224.0 * (1.0 - fmod(clock.time, clock.DAYS_IN_WEEK) / clock.DAYS_IN_WEEK), 4)
@@ -156,7 +180,7 @@ func _metric(parent: Control, x: int, region: Rect2, hint: String) -> Label:
 	return _label(box, 40, 134)
 
 
-func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Rect2, hover: Rect2, extent: Vector2 = Vector2.ZERO) -> void:
+func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Rect2, hover: Rect2, extent: Vector2 = Vector2.ZERO) -> TextureButton:
 	var button := TextureButton.new()
 	button.texture_normal = _texture(ICONS, normal)
 	button.texture_hover = _texture(ICONS, hover)
@@ -168,15 +192,23 @@ func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Re
 	button.tooltip_text = tr(hint)
 	button.pressed.connect(_pressed.bind(id))
 	parent.add_child(button)
+	return button
 
 
 func _socket(bar: Control, x: int, id: String, hint: String, normal: Vector2, hover: Vector2) -> void:
-	_image(bar, Vector2(x, 0), Rect2(0, 0, 70, 50), BORDERS)
-	_action(bar, id, hint, Vector2(x + 3, -27), Rect2(normal, Vector2(64, 64)), Rect2(hover, Vector2(64, 64)), Vector2(64, 64))
+	var socket := _image(bar, Vector2(x, 0), Rect2(0, 0, 70, 50), BORDERS)
+	_buttons[id] = _action(socket, id, hint, Vector2(3, -27), Rect2(normal, Vector2(64, 64)), Rect2(hover, Vector2(64, 64)), Vector2(64, 64))
 
 
 func _pressed(id: String) -> void:
 	match id:
+		"staff":
+			_session.dispatch("mainHUD.EVENTS.SHOWING_EMPLOYEE_BUTTONS")
+			action.emit(id)
+		"build":
+			if not _office.panel.visible:
+				_session.dispatch("hudBottom.EVENTS.SHOWING_PROPERTY_BUTTONS")
+			action.emit(id)
 		"hint":
 			_toggle_hint()
 		"up", "down":
@@ -274,3 +306,4 @@ func _pick_hint() -> String:
 				return key
 			return key + "_%d" % _random.randi_range(1, 2)
 	return ""
+
