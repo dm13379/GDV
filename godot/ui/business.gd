@@ -58,6 +58,11 @@ func bind(session: Session) -> void:
 	frame.add_child(tabs)
 	for page: String in PAGES:
 		tabs.add_tab(tr(page))
+	var config := studio.campaign.config
+	var projects_hidden: bool = config.hud in [1, 2]
+	tabs.set_tab_hidden(1, projects_hidden)
+	tabs.set_tab_hidden(2, projects_hidden or "advertise_game" in config.restrictions)
+	tabs.set_tab_hidden(3, "rival_game_companies" in config.restrictions)
 	tabs.tab_changed.connect(_page)
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	frame.add_child(scroll)
@@ -78,6 +83,10 @@ func _page(index: int) -> void:
 		0: _finance()
 		4: _servers()
 		_:
+			if index == 1:
+				studio.dispatch("projectsMenu.EVENTS.PLATFORMS_TAB_OPENED")
+			elif index == 2:
+				studio.dispatch("gameProject.EVENTS.ADVERT_MENU_OPENED")
 			var page: VBoxContainer = DETAILS[index].new()
 			content.add_child(page)
 			page.connect("changed", _update_balance)
