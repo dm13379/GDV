@@ -25,6 +25,8 @@ const INTERESTS := [
 ]
 const NEGATIVE := {"procrastinator": 50, "unmotivated": 40, "lazy": 30, "slacker": 20}
 var _names: Dictionary = {}
+var listings: Dictionary = {}
+var pending: Dictionary = {}
 
 
 static func modifier(role: String, skill: String) -> float:
@@ -201,9 +203,73 @@ func accept_chance(role: String, skills: Dictionary, reputation: float, funds: f
 	return maxf(65.0, 95.0 + reputation * 0.002 - rank + funds * 0.00002)
 
 
+func chance(level: int, budget: int, interests: Array = []) -> float:
+	var normalized := budget - 100
+	var base := lerpf(2.0, 50.0, normalized / 49900.0)
+	var shortfall := maxi(0, level * 5000 - normalized)
+	return maxf(2.0, base - shortfall / 1000.0 - interests.size() * 10)
+
+
+func start_listing(role: String, level: int, budget: int, interests: Array = []) -> bool:
+	if role not in ROLES or listings.has(role) or level < 1 or level > 10:
+		return false
+	if budget < 100 or budget > 50000 or interests.size() > 2:
+		return false
+	for interest: String in interests:
+		if interest not in INTERESTS or interests.count(interest) > 1:
+			return false
+	if "pacifism" in interests and ("milsim" in interests or "firearms" in interests):
+		return false
+	listings[role] = {
+		"level": level, "budget": budget, "interests": interests.duplicate(),
+		"days_left": 20, "total_offers": 0, "candidates": {},
+		# addEmployeeSearch computes this once, before the first offer.
+		"success_chance": chance(level, budget, interests)
+	}
+	return true
+
+
+func cancel_listing(role: String) -> bool:
+	return listings.erase(role)
+
+
+func advance_listings(rng: RandomNumberGenerator, year: int, month: int, create: Callable) -> Array[String]:
+	var expired: Array[String] = []
+	for role: String in listings.keys():
+		var listing: Dictionary = listings[role]
+		listing.days_left -= 1
+		if listing.days_left == 0:
+			pending.merge(listing.candidates)
+			listings.erase(role)
+			expired.append(role)
+		# The original rolls even after moving the last day's pool to pending.
+		if rng.randi_range(1, 100) <= listing.success_chance:
+			var config := generate(rng, role, 0, year, month, 8, listing.level)
+			if not listing.interests.is_empty():
+				config.interests = listing.interests.duplicate()
+			var candidate: Dictionary = create.call(config).snapshot()
+			listing.total_offers += 1
+			listing.candidates[candidate.id] = candidate
+	return expired
+
+
+func remove_candidate(id: int) -> Dictionary:
+	var pool := pending
+	for listing: Dictionary in listings.values():
+		if listing.candidates.has(id):
+			pool = listing.candidates
+			break
+	var candidate: Dictionary = pool.get(id, {})
+	pool.erase(id)
+	return candidate
+
+
 func snapshot() -> Dictionary:
-	return _names.duplicate(true)
+	return {"names": _names, "listings": listings, "pending": pending}.duplicate(true)
 
 
 func restore(data: Dictionary) -> void:
-	_names = data.duplicate(true)
+	var state := data.duplicate(true)
+	_names = state.names
+	listings = state.listings
+	pending = state.pending
