@@ -36,6 +36,7 @@ func _initialize() -> void:
 	platforms = Platforms.new()
 	ads = Ads.new()
 	rivals = Rivals.new()
+	rivals.event.connect(_rival_notice)
 	rivals.platforms = platforms
 	rivals.press = ads.press
 	mmo = MMO.new()
@@ -60,6 +61,11 @@ func reset(year: int, month: int, rng: RandomNumberGenerator, advertising: bool 
 	platforms.reset(year, month, rng, advertising, config.get("users", -1), config.get("randomize_platforms", false))
 	rivals.new_game(map_id, rng, config)
 	mmo.set_day(_time)
+
+
+func _rival_notice(kind: String, _company_id: String, _payload: Dictionary) -> void:
+	if kind == "rival_bribe_revealed":
+		popup_requested.emit("Bribe revealed")
 
 
 func _change_reputation(amount: float) -> void:
