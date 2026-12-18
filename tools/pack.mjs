@@ -119,7 +119,8 @@ function build(input = 'project', output = 'dist') {
   end.writeUInt32LE(records.length, 12)
   end.writeUInt32LE(offset, 16)
   const image = Buffer.concat([...chunks, records, end])
-  cpSync('runtime', output, { recursive: true, filter: path => !path.endsWith('love.exe') })
+  cpSync('runtime', output, { recursive: true, filter: path =>
+    !['runtime/love.exe', 'runtime/developer.exe'].includes(path.replaceAll('\\', '/')) })
   writeFileSync(output + '/' + game, image)
   writeFileSync(output + '/build.json', JSON.stringify({ sha256: hash(image), entries: manifest }, null, 2) + '\n')
   console.log('已构建', game, hash(image))
