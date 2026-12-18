@@ -19,7 +19,6 @@ var _map_id: String
 
 func reset(mode: String, ledger: Finance, initial_objects: Array = []) -> void:
 	finance = ledger
-	current_day = 0.0
 	var map_id := "story_mode" if mode == "freeplay" else mode
 	load_map(MAPS[map_id].DATA)
 	_map_id = map_id
@@ -49,6 +48,7 @@ func load_map(data: Dictionary) -> void:
 		building.levels = [level]
 		reindex(level)
 		buildings.append(building)
+	weather.set_region(buildings, Vector2i(data.width, data.height))
 	revision += 1
 
 
@@ -63,15 +63,46 @@ func entrance(building_index: int = -1) -> Vector2i:
 	return Vector2i(-1, -1)
 
 
+func desk_positions() -> Array[Vector3i]:
+	var seats: Array[Vector3i] = []
+	for building in buildings:
+		if not building.owned:
+			continue
+		for floor_index in building.levels.size():
+			for item: Dictionary in building.levels[floor_index].objects:
+				if item["class"] == "workplace" and item.valid:
+					var pos: Vector2i = Vector2i(item.x, item.y) + CHAIR_OFFSET[item.rotation]
+					seats.append(Vector3i(pos.x, pos.y, floor_index + 1))
+	return seats
+
+
 func workstations(floor_number: int = 1) -> Array[Vector2i]:
 	var seats: Array[Vector2i] = []
-	for building in buildings:
-		if not building.owned or building.levels.size() < floor_number:
-			continue
-		for item: Dictionary in building.levels[floor_number - 1].objects:
-			if item["class"] == "workplace" and item.valid:
-				seats.append(Vector2i(item.x, item.y) + CHAIR_OFFSET[item.rotation])
+	for seat in desk_positions():
+		if seat.z == floor_number:
+			seats.append(Vector2i(seat.x, seat.y))
 	return seats
+
+
+func room_size(desk: int, employees: Dictionary) -> int:
+	var seats := desk_positions()
+	if desk < 0 or desk >= seats.size():
+		return 0
+	var seat := seats[desk]
+	var pos := Vector2i(seat.x, seat.y)
+	var level := _owned_level(pos, seat.z)
+	var room: int = level.occupied[pos].room
+	if room < 0:
+		return 0
+	var count := 0
+	for employee: Variant in employees.values():
+		if employee.desk < 0 or employee.desk >= seats.size():
+			continue
+		var other := seats[employee.desk]
+		var other_pos := Vector2i(other.x, other.y)
+		if other.z == seat.z and level.occupied.has(other_pos) and level.occupied[other_pos].room == room:
+			count += 1
+	return count
 
 
 func find_path(start: Vector2i, end: Vector2i, floor_number: int = 1) -> Array[Vector2i]:
@@ -79,6 +110,46 @@ func find_path(start: Vector2i, end: Vector2i, floor_number: int = 1) -> Array[V
 	if level.is_empty() or not level.tiles.has(end):
 		return []
 	return Navigation.find_path(level, start, end)
+
+
+func find_route(start: Vector3i, end: Vector3i) -> Array[Vector3i]:
+	var route: Array[Vector3i] = []
+	var pos := Vector2i(start.x, start.y)
+	var floor_number := start.z
+	var step := signi(end.z - start.z)
+	while true:
+		var level := _owned_level(pos, floor_number)
+		if level.is_empty():
+			return []
+		var target := Vector2i(end.x, end.y)
+		var exit_pos := target
+		var transition := target
+		if floor_number != end.z:
+			var stairs: Dictionary = {}
+			for item: Dictionary in level.objects:
+				if item["class"] == "staircase" and item.get("upper", false) == (step < 0):
+					stairs = item
+					break
+			if stairs.is_empty():
+				return []
+			var direction: Vector2i = STEPS[SIDES.find(stairs.rotation)]
+			var center := Vector2i(stairs.x, stairs.y) + direction.abs()
+			var lower := center - 2 * direction
+			var upper := center + direction
+			target = lower if step > 0 else upper
+			transition = center - direction
+			exit_pos = upper if step > 0 else lower
+		var segment := Navigation.find_path(level, pos, target)
+		if segment.is_empty():
+			return []
+		for cell in segment:
+			route.append(Vector3i(cell.x, cell.y, floor_number))
+		if floor_number == end.z:
+			break
+		route.append(Vector3i(transition.x, transition.y, mini(floor_number, floor_number + step)))
+		floor_number += step
+		pos = exit_pos
+	return route
 
 
 func server_capacity() -> int:
@@ -97,6 +168,31 @@ func amenities() -> Dictionary:
 	return Rooms.amenities(buildings)
 
 
+func construction_counts() -> Dictionary:
+	var rooms := {"OFFICE": 0, "TOILET": 0}
+	var objects: Dictionary[String, int] = {}
+	var workplaces := 0
+	for building in buildings:
+		if not building.owned:
+			continue
+		for level: Dictionary in building.levels:
+			var counted := {}
+			for item: Dictionary in level.objects:
+				if item.get("upper", false):
+					continue
+				var id: String = item["class"]
+				objects[id] = objects.get(id, 0) + 1
+				if not item.valid or not item.get("contributes", false):
+					continue
+				if id == "workplace":
+					workplaces += 1
+				if id in ["workplace", "toilet"] and not counted.has(item.room):
+					var kind := "OFFICE" if id == "workplace" else "TOILET"
+					rooms[kind] += 1
+					counted[item.room] = true
+	return {"rooms": rooms, "workplaces": workplaces, "objects": objects}
+
+
 static func _add_costs(target: Dictionary, costs: Dictionary) -> void:
 	for category: String in costs:
 		target[category] = target.get(category, 0) + costs[category]
@@ -104,8 +200,8 @@ static func _add_costs(target: Dictionary, costs: Dictionary) -> void:
 
 func monthly_costs(employees: Dictionary = {}) -> Dictionary:
 	var counts: Dictionary[String, int] = {}
-	var assigned: Dictionary[Vector2i, bool] = {}
-	var desks := workstations()
+	var assigned: Dictionary[Vector3i, bool] = {}
+	var desks := desk_positions()
 	for employee: Variant in employees.values():
 		if employee.desk >= 0 and employee.desk < desks.size():
 			assigned[desks[employee.desk]] = true
@@ -123,9 +219,10 @@ func monthly_costs(employees: Dictionary = {}) -> Dictionary:
 			continue
 		var people := 0
 		for seat in assigned:
-			if building.levels[0].tiles.has(seat):
+			if building.levels[0].tiles.has(Vector2i(seat.x, seat.y)):
 				people += 1
-		for level: Dictionary in building.levels:
+		for floor_index in building.levels.size():
+			var level: Dictionary = building.levels[floor_index]
 			var costs := {}
 			for tile: Dictionary in level.tiles.values():
 				_add_costs(costs, Catalog.FLOORS[tile.id].monthly)
@@ -135,7 +232,7 @@ func monthly_costs(employees: Dictionary = {}) -> Dictionary:
 				var active := true
 				if id == "workplace":
 					var seat: Vector2i = Vector2i(item.x, item.y) + CHAIR_OFFSET[item.rotation]
-					active = is_same(level, building.levels[0]) and assigned.has(seat)
+					active = assigned.has(Vector3i(seat.x, seat.y, floor_index + 1))
 				_add_costs(costs, definition.active if active else definition.inactive)
 				for rule: Dictionary in definition.rules:
 					if people == 0 and rule.get("disableWithNoEmployees", false):
@@ -171,8 +268,8 @@ func snapshot() -> Dictionary:
 
 func restore(data: Dictionary) -> void:
 	current_day = data.day
-	weather.restore(data.weather)
 	load_map(data.map_data.duplicate(true) if data.map_id == "" else MAPS[data.map_id].DATA)
+	weather.restore(data.weather)
 	_map_id = data.map_id
 	for index: int in data.owned:
 		var building := buildings[index]
