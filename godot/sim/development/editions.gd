@@ -69,7 +69,7 @@ static func configure(game: Dictionary, index: int, title: String, price: float,
 	if index < 0 or index >= game.editions.size():
 		return false
 	price = float(game.price) if index == 0 else floorf(price) + 0.99
-	if price < float(game.price) or price > 200.99:
+	if index != 0 and (price < 0.99 or price > 200.99):
 		return false
 	var edition: Dictionary = game.editions[index]
 	var value := 0
@@ -112,6 +112,7 @@ static func allocate(game: Dictionary) -> void:
 	var total := 0.0
 	var payment := 0.0
 	for edition: Dictionary in editions:
+		# A discount can yield NaN here, as in the original purchase calculation.
 		var drop: float = pow(edition.price - game.price, exponent) - edition.value * 0.07 * edition.desire
 		edition.divider = maxf(drop, 1.0) if drop >= 0.0 else -0.5 / drop
 		total += float(edition.divider)
