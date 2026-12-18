@@ -26,6 +26,8 @@ var _requests: Label
 var _goal := VBoxContainer.new()
 var _progress := Label.new()
 var _stage := -1
+var _revealed: Control
+var _reveal_timer := Timer.new()
 var _office: Office
 var _floor_label: Label
 var _pending := 0.0
@@ -46,30 +48,33 @@ func bind(session: Session, office: Office) -> void:
 	top.offset_right = 640
 	top.offset_bottom = 52
 	_action(top, "menu", "Main Menu", Vector2(10, 9), Rect2(227, 455, 32, 32), Rect2(260, 455, 32, 32))
-	_cash = _metric(top, 150, Rect2(326, 455, 30, 27), "Click to view full report.")
+	_cash = _metric(top, 190, Rect2(326, 455, 30, 27), "Click to view full report.")
 	_cash.get_parent_control().gui_input.connect(_fund_input)
-	_reputation = _metric(top, 378, Rect2(293, 455, 32, 31), "Every point of Reputation is a potential sale of any game you release.")
-	_opinion = _metric(top, 606, Rect2(194, 455, 32, 32), "Your Opinion level. The lower the value, the more likely people are to pirate your games.")
-	var calendar := _image(top, Vector2(836, 5), Rect2(0, 0, 248, 54))
-	_date = _label(calendar, 0, 248)
+	_reputation = _metric(top, 418, Rect2(293, 455, 32, 31), "Every point of Reputation is a potential sale of any game you release.")
+	_opinion = _metric(top, 646, Rect2(194, 455, 32, 32), "Your Opinion level. The lower the value, the more likely people are to pirate your games.")
+	var extension := _image(top, Vector2(836, 0), Rect2(86, 0, 1, 63), BORDERS)
+	extension.size.x = 248
+	var calendar := _image(top, Vector2(857, 5), Rect2(0, 0, 248, 54))
+	_date = _label(calendar, 0, 206)
+	_date.add_theme_font_size_override("font_size", 26)
 	_week = ColorRect.new()
-	_week.position = Vector2(12, 42)
+	_week.position = Vector2(5, 40)
 	_week.color = Color("98d971")
 	_week.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	calendar.add_child(_week)
-	var x := 1100.0
+	var x := 1119.0
 	for speed in SPEED_ICONS.size():
 		var rect := SPEED_ICONS[speed]
 		var button := TextureButton.new()
 		button.texture_normal = _texture(ICONS, rect)
 		button.position = Vector2(x, 6)
 		button.stretch_mode = TextureButton.STRETCH_KEEP_CENTERED
-		button.size = Vector2(maxf(28, rect.size.x), 38)
+		button.size = Vector2(rect.size.x, 38)
 		button.tooltip_text = tr("Pause the game.") if speed == 0 else tr("Set speed to xSPEED").replace("SPEED", str(speed))
 		button.pressed.connect(speed_requested.emit.bind(speed))
 		_speeds.append(button)
 		top.add_child(button)
-		x += button.size.x + 14
+		x += button.size.x + 16
 	_action(top, "hint", "Hint", Vector2(1480, 2), Rect2(964, 0, 44, 44), Rect2(650, 325, 44, 44))
 	_action(top, "up", "Floor up.", Vector2(1556, 2), Rect2(565, 390, 44, 44), Rect2(896, 65, 44, 44))
 	_floor_label = _label(_image(top, Vector2(1610, 5), Rect2(155, 445, 38, 38)), 0, 38)
@@ -81,11 +86,18 @@ func bind(session: Session, office: Office) -> void:
 	bottom.size = Vector2(396, 50)
 	bottom.pivot_offset = Vector2(0, 50)
 	bottom.scale = top.scale
-	_socket(bottom, 18, "projects", "Projects", Vector2(302, 130), Vector2(376, 65))
-	_socket(bottom, 114, "staff", "Employees and Activities", Vector2(181, 55), Vector2(86, 162))
-	_socket(bottom, 210, "business", "Finances", Vector2(172, 120), Vector2(151, 185))
-	_socket(bottom, 306, "build", "Office Expansion", Vector2(444, 0), Vector2(367, 130))
-	_requests = _label(_buttons.staff, 40, 36)
+	_socket(bottom, 18, "timeline", "Timeline", Vector2(441, 65), Vector2(432, 130))
+	_socket(bottom, 114, "business", "Finances", Vector2(172, 120), Vector2(151, 185))
+	_socket(bottom, 210, "property", "Property and Rivals", Vector2(444, 0), Vector2(367, 130))
+	_socket(bottom, 306, "projects", "Projects", Vector2(302, 130), Vector2(376, 65))
+	_socket(bottom, 402, "conventions", "Game conventions", Vector2(249, 0), Vector2(246, 65))
+	_socket(bottom, 498, "employees", "Employees and Activities", Vector2(181, 55), Vector2(86, 162))
+	_socket(bottom, 594, "preferences", "Office preferences", Vector2(311, 65), Vector2(379, 0))
+	_socket(bottom, 690, "objectives", "Objectives", Vector2(314, 0), Vector2(237, 130))
+	_reveal_timer.one_shot = true
+	_reveal_timer.timeout.connect(_close_reveal)
+	add_child(_reveal_timer)
+	_requests = _label(_buttons.employees, 40, 36)
 	_requests.position.y = -10
 	_requests.modulate = Color("ffce59")
 	_requests.add_theme_constant_override("outline_size", 6)
@@ -119,16 +131,18 @@ func _process(_delta: float) -> void:
 	if _goal.visible:
 		_progress.text = goals.text()
 	var config := _session.campaign.config
-	if _stage != config.hud:
+	var objectives_visible := not _session.campaign.objectives.active.is_empty()
+	if _stage != config.hud or _buttons.objectives.get_parent_control().visible != objectives_visible:
 		_stage = config.hud
 		var x := 18
 		for id: String in _buttons:
 			var socket := _buttons[id].get_parent_control()
-			socket.visible = not ((id == "projects" and _stage in [1, 2]) or (id == "staff" and _stage == 1))
+			socket.visible = not ((id in ["projects", "preferences"] and _stage in [1, 2]) or (id == "employees" and _stage == 1) or (id == "objectives" and not objectives_visible))
 			if socket.visible:
 				socket.position.x = x
-				x += 96
-		_buttons.staff.get_parent_control().get_parent_control().size.x = x
+				x += 94
+		_buttons.employees.get_parent_control().get_parent_control().size.x = x
+	_buttons.conventions.disabled = "game_conventions" in config.restrictions or "game_convention" in config.restrictions
 	_buttons.projects.disabled = "projectsMenu.OPEN_MENU_ACTION" in config.restrictions
 	_buttons.projects.tooltip_text = tr("The Projects menu is currently unavailable, please check back later.") if _buttons.projects.disabled else tr("Projects")
 	var pending: int = _session.staff.dialogue.pending.size() + _session.staff.recruitment.pending.size()
@@ -136,7 +150,7 @@ func _process(_delta: float) -> void:
 	_requests.text = str(pending)
 	var clock := _session.clock
 	_date.text = tr("YEAR/MONTH W WEEK").replace("YEAR", str(clock.year)).replace("MONTH", str(clock.month)).replace("WEEK", str(maxi(clock.week, 1)))
-	_week.size = Vector2(224.0 * (1.0 - fmod(clock.time, clock.DAYS_IN_WEEK) / clock.DAYS_IN_WEEK), 4)
+	_week.size = Vector2(196.0 * (1.0 - fmod(clock.time, clock.DAYS_IN_WEEK) / clock.DAYS_IN_WEEK), 4)
 	_floor_label.text = str(_office.floor_number)
 	if _pending != 0:
 		_float_cash(_pending)
@@ -200,8 +214,12 @@ func _metric(parent: Control, x: int, region: Rect2, hint: String) -> Label:
 	var box := _image(parent, Vector2(x, 5), Rect2(0, 55, 180, 41))
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.tooltip_text = tr(hint)
-	_image(box, Vector2(6, floorf((41 - region.size.y) / 2)), region)
-	return _label(box, 40, 134)
+	_image(box, Vector2(-region.size.x - 5, floorf((41 - region.size.y) / 2)), region)
+	var label := _label(box, 8, 125)
+	label.add_theme_font_size_override("font_size", 26)
+	if x != 646:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	return label
 
 
 func _action(parent: Control, id: String, hint: String, pos: Vector2, normal: Rect2, hover: Rect2, extent: Vector2 = Vector2.ZERO) -> TextureButton:
@@ -229,26 +247,24 @@ func command(id: String) -> void:
 		"expenses":
 			_pressed("business")
 		"property":
-			_pressed("build")
+			_pressed("property")
 		"projects":
 			if _buttons.projects.is_visible_in_tree() and not _buttons.projects.disabled:
 				_pressed("projects")
 		"job_seekers", "employee_manage":
-			if _buttons.staff.is_visible_in_tree():
+			if _buttons.employees.is_visible_in_tree():
 				_pressed("job_seekers" if id == "job_seekers" else "staff")
 		"floor_up", "floor_down":
 			_pressed("up" if id == "floor_up" else "down")
 
 
 func _pressed(id: String) -> void:
+	var previous := _revealed
+	_close_reveal()
 	match id:
-		"staff", "job_seekers":
-			_session.dispatch("mainHUD.EVENTS.SHOWING_EMPLOYEE_BUTTONS")
-			action.emit(id)
-		"build":
-			if not _office.panel.visible:
-				_session.dispatch("hudBottom.EVENTS.SHOWING_PROPERTY_BUTTONS")
-			action.emit(id)
+		"property", "employees":
+			if previous == null or previous.get_parent_control() != _buttons[id]:
+				_reveal(id)
 		"hint":
 			_toggle_hint()
 		"up", "down":
@@ -270,7 +286,7 @@ func _money(value: float) -> String:
 	var prefix := "-$" if value < 0 else "$"
 	for suffix: String in ["", "K", "M", "B"]:
 		if amount < 1000:
-			return prefix + str(snappedf(amount, 0.1)) + suffix
+			return prefix + String.num(amount, 1).trim_suffix(".0") + suffix
 		amount /= 1000.0
 	return prefix + str(snappedf(amount, 0.1)) + "T"
 
@@ -347,3 +363,30 @@ func _pick_hint() -> String:
 			return key + "_%d" % _random.randi_range(1, 2)
 	return ""
 
+
+
+func _close_reveal() -> void:
+	if _revealed != null:
+		_revealed.queue_free()
+		_revealed = null
+		_reveal_timer.stop()
+
+
+func _reveal(id: String) -> void:
+	var group := Control.new()
+	group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_buttons[id].add_child(group)
+	_revealed = group
+	if id == "property":
+		_session.dispatch("hudBottom.EVENTS.SHOWING_PROPERTY_BUTTONS")
+		_action(group, "build", "Office Expansion", Vector2(10, -52), Rect2(520, 390, 44, 44), Rect2(736, 195, 44, 44))
+		_action(group, "staff", "Assign Employees", Vector2(10, -104), Rect2(65, 436, 44, 44), Rect2(110, 445, 44, 44))
+		if "rival_game_companies" not in _session.campaign.config.restrictions:
+			_action(group, "rivals", "Rivals", Vector2(10, -156), Rect2(941, 65, 44, 44), Rect2(715, 305, 44, 44))
+	else:
+		_session.dispatch("mainHUD.EVENTS.SHOWING_EMPLOYEE_BUTTONS")
+		_action(group, "job_seekers", "Job Seekers", Vector2(10, -52), Rect2(715, 260, 44, 44), Rect2(781, 195, 44, 44))
+		_action(group, "staff", "Manage Employees", Vector2(10, -104), Rect2(565, 435, 44, 44), Rect2(610, 390, 44, 44))
+	group.position.y = 52
+	group.create_tween().tween_property(group, "position:y", 0.0, 1.0 / 7.0)
+	_reveal_timer.start(5.0)
