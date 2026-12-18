@@ -8,14 +8,16 @@ The mod follows the game's language setting. Choose Chinese for Chinese text or 
 
 ## Set your culture
 
-Click **Culture** next to the reputation star at the top of the screen. Choose one of five positions on each axis. You can change these settings at any time. Preview the effects on candidates, current employees and fans before confirming.
+Click the **reputation bar** at the top of the screen. It works even when the reputation number leaves no room for the **Culture** label. Choose one of five positions on each axis. You can change these settings at any time. Preview the effects on candidates, current employees and fans before confirming.
 
 | Axis | Left | Right |
 |---|---|---|
 | Design | Imitation | Originality |
 | Focus | Marketing | Quality |
-| Pricing | Microtransactions | Buy once |
+| Pricing | In-app sales | Buy once |
 | Workplace | Overtime | Autonomy |
+
+**In-app sales** means the studio favors microtransactions, such as selling items inside a game.
 
 ## Hiring and retention
 
