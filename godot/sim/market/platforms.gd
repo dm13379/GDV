@@ -26,7 +26,7 @@ var elapsed := 0.0
 var week := 0
 var month := 0
 
-func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_ads: bool = true) -> void:
+func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_ads: bool = true, starting_users: int = -1) -> void:
 	for id: String in player_platforms:
 		catalog.erase(id)
 	player_platforms.clear()
@@ -42,7 +42,7 @@ func reset(start_year: int, start_month: int, rng: RandomNumberGenerator, allow_
 	elapsed = (year - 1988) * 240 + (start_month - 1) * 20
 	month = 0
 	week = 0
-	total_users = 200000 + (year - 1988) * (year - 1988) * 125000
+	total_users = starting_users if starting_users >= 0 else 200000 + (year - 1988) * (year - 1988) * 125000
 	platform_users = 0
 	for maker: String in manufacturers:
 		makers[maker] = {"hp":100.0,"health":0,"target":"","boost":0.0,"until":0.0,"cooldown":0.0}
@@ -52,7 +52,10 @@ func _date(date: Dictionary) -> int:
 	return (int(date.year) - 1988) * 240 + (int(date.get("month", 1)) - 1) * 20
 
 func _release_due(rng: RandomNumberGenerator) -> void:
-	for id: String in catalog:
+	var scheduled := catalog.keys()
+	scheduled.sort_custom(func(a: String, b: String) -> bool:
+		return _date(catalog[a].releaseDate) < _date(catalog[b].releaseDate))
+	for id: String in scheduled:
 		if active.has(id) or player_platforms.has(id):
 			continue
 		var data: Dictionary = catalog[id]
