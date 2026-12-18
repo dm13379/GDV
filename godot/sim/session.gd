@@ -380,7 +380,14 @@ func _effect(data: Dictionary) -> void:
 		"job_seeker":
 			staff.add_candidate(data.employee)
 		"employee_info":
-			_show("Employee", str(data.employee))
+			var person: Dictionary = data.employee
+			var details: Array[String] = [
+				"%s · Level %d · Age %d" % [String(person.role).capitalize(), person.level, person.age]
+			]
+			for skill: String in person.skills:
+				if person.skills[skill] > 0:
+					details.append("%s  %d" % [skill.capitalize(), person.skills[skill]])
+			_show(person.full_name, "\n".join(details))
 
 
 func _fail(reason: String) -> void:
