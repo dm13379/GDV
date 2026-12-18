@@ -48,8 +48,14 @@
                     costs(d.activeMonthlyCosts or d.monthlyCosts),costs(d.inactiveMonthlyCosts or d.monthlyCosts),table.concat(rules,", "),table.concat(levels,", "),
                     atom(d.addRotation or 0),atom(d.xDirectionalOffset or 0),atom(d.yDirectionalOffset or 0),atom(d.illuminationRadius or 0),atom(d.minimumIllumination or 0))
                 extra = extra .. ', "sprites": ['..table.concat(sprites,", ")..']'
+                for _,field in ipairs({"requiresWallBehind","requiresWallInFront","requiresNoWallInDirection","enclosesTile"}) do
+                    extra = extra .. ", " .. atom(field) .. ": " .. atom(not not d[field])
+                end
+                for _,field in ipairs({"placementHeight","maxSellPrice","minSellPrice","timeUntilLowestSellPrice","baseCost"}) do
+                    extra = extra .. ", " .. atom(field) .. ": " .. atom(d[field] or 0)
+                end
             elseif wall then
-                extra = ', "encloses": '..atom(not not d.enclosesTile)..', "can_pass": '..atom(not not d.canPassThrough)..', "southernWall": '..atom(d.southernWall or "")
+                extra = ', "encloses": '..atom(not not d.enclosesTile)..', "can_pass": '..atom(not not d.canPassThrough)..', "southernWall": '..atom(d.southernWall or "")..', "canSell": '..atom(not not d.canSell)
             else
                 extra = ', "monthly": '..costs(d.monthlyCost)..', "pathScore": '..atom(d.pathScore)..', "pedestrianTile": '..atom(not not d.pedestrianTile)
                 local variants = {}
@@ -71,5 +77,6 @@
     assert(f:close())
     game.quit()
 end
+
 
 
