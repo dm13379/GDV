@@ -1,0 +1,9 @@
+development 1
+teamwork 1
+testing 1
+graphics 0.75
+writing 0.75
+sound 0.75
+management 0.75
+software 0.75
+concept 0.75

@@ -13,6 +13,11 @@ const BOOSTS := {
 	"testing": {"vision": 0.2, "intelligence": 0.2}
 }
 const WITHOUT_MASTERY := {"development": 1.0, "teamwork": 0.2, "testing": 0.2}
+const SPEED := {
+	"hyper": 1.15, "perfectionist": 0.85, "bug_magnet": 0.9,
+	"procrastinator": 0.95, "unmotivated": 0.9, "lazy": 0.85, "slacker": 0.8
+}
+const ISSUE_CHANCE := {"hyper": 1.1, "perfectionist": 0.55, "bug_magnet": 0.8}
 
 var id: int
 var full_name: String
@@ -24,6 +29,8 @@ var salary_offset: float
 var difficulty_salary: float
 var funds: int
 var age: int
+var retirement_age: int
+var traits: Array[String] = []
 var female: bool
 var drive: float
 var denied_raises: int
@@ -52,6 +59,8 @@ func setup(person_id: int, config: Dictionary) -> void:
 	desk = config.get("desk", -1)
 	funds = config.get("funds", 0)
 	age = config.get("age", 0)
+	retirement_age = config.get("retirement_age", 0)
+	traits.assign(config.get("traits", []))
 	female = config.get("female", false)
 	drive = config.get("drive", 100.0)
 	denied_raises = config.get("denied_raises", 0)
@@ -80,6 +89,7 @@ func snapshot() -> Dictionary:
 	return {
 		"id": id, "full_name": full_name, "role": role, "player": player,
 		"level": level, "team": team, "desk": desk, "age": age, "female": female,
+		"traits": traits.duplicate(), "retirement_age": retirement_age,
 		"funds": funds, "drive": drive, "denied_raises": denied_raises,
 		"skills": skills.duplicate(), "attributes": attributes.duplicate(),
 		"skill_experience": skill_experience.duplicate(), "experience": experience,
@@ -96,7 +106,8 @@ func restore(data: Dictionary) -> void:
 func new_salary() -> int:
 	if player:
 		return 0
-	var main: String = Recruitment.MAIN_SKILL.get(role, "development")
+	# The original sort ranks development first for jackofalltrades (migration/staff).
+	var main: String = "development" if role == "jackofalltrades" else Recruitment.MAIN_SKILL[role]
 	var skill_factor := minf(25600.0, pow(maxi(1, skills[main] - 7), 2))
 	var variable := (75 * level + skill_factor + 15 * int(skills.development)) * salary_multiplier * 0.8
 	return roundi((variable + base_salary + salary_offset) / 5.0 * difficulty_salary) * 5
@@ -113,9 +124,35 @@ func skill_boost(skill: String) -> float:
 		bonus += attributes[key] / 10.0 * BOOSTS[skill][key]
 	return 1.0 + bonus
 
-func efficiency(skill: String) -> float:
+func trait_speed(project_type: String = "") -> float:
+	var multiplier := 1.0
+	for key: String in traits:
+		multiplier *= SPEED.get(key, 1.0)
+	if project_type == "engine" and "engine_designer" in traits:
+		return multiplier * 1.1
+	if project_type == "game" and "game_designer" in traits:
+		return multiplier * 1.05
+	return multiplier
+
+func issue_generation() -> float:
+	var multiplier := 1.0
+	for key: String in traits:
+		multiplier *= ISSUE_CHANCE.get(key, 1.0)
+	return multiplier
+
+func issue_discovery() -> float:
+	var bonus := 0.01 * float(skills.testing) + 0.1 * float(attributes.intelligence + attributes.vision)
+	return (1.0 + bonus) * (1.2 if "bug_magnet" in traits else 1.0)
+
+func room_efficiency(room_size: int) -> float:
+	var base := 1.1 if "asocial" in traits else 1.0
+	var limit := 5 if "asocial" in traits else (40 if "extraverted" in traits else 20)
+	return maxf(0.85, base - maxi(0, room_size - 1 - limit) * 0.01)
+
+func efficiency(skill: String, project_type: String = "", room_size: int = 1) -> float:
 	var speed := 1.0 + float(attributes.speed) / 10.0 * 0.5
-	return speed * skill_boost("development") * skill_boost(skill) * drive_modifier()
+	var personal := speed * skill_boost("development") * skill_boost(skill) * drive_modifier()
+	return personal * trait_speed(project_type) * room_efficiency(room_size)
 
 func increase_attribute(key: String) -> bool:
 	if attribute_points <= 0 or not attributes.has(key) or attributes[key] >= 10:
