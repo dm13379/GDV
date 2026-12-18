@@ -8,6 +8,8 @@ const WEIGHTS = preload("res://sim/market/rivals/staff.gd").WEIGHTS
 const Employee = preload("res://sim/staff/employee.gd")
 const Ads = preload("res://sim/market/ads.gd")
 const Popularity = preload("res://sim/market/ads/popularity.gd")
+const Sales = preload("res://sim/market/sales.gd")
+const Trends = preload("res://sim/market/trends.gd")
 const FIRST := ["Call of", "Rise of the", "Knights and", "Knights of", "Counter ", "My Wonderful", "Full", "Five Days of", "Need for", "Holy", "Big", "Big Little", "Sea", "Path to", "Hand of", "Deity of", "The Evil", "Streets of", "World of", "Soul of", "Dungeon of", "Den", "Strength & Spells:", "Sword of", "Anonymous", "From God", "Power of", "Dungeons and", "The Oldest Parchments:", "Death to", "Right for", "Zombie", "Universal", "Anime", "Shadow", "Special Service:", "Life is", "Trial of", "Crypt Searcher:", "The Dynasty of", "Day of the", "Avenger Stranger:"]
 const LAST := ["Exile", "Blast", "Terrorism", "Dominator", "God", "Warfare", "Outside", "Impact", "Discord", "Storm", "Dead", "Hexagon", "Destroyer", "Heaven", "Destruction", "Annihilation", "Grace", "Limit", "Intervention", "Origins", "Warrior", "Victory", "Ruin", "Overworld", "Underworld", "Induction", "Sacrifice", "Fusion", "War", "Honor", "Deliverance"]
 
@@ -151,10 +153,33 @@ static func _advertise(c: Dictionary, day: float, rng: RandomNumberGenerator) ->
 			game.campaign.append(id)
 			Popularity.gain(game, ad.base + ad.ratio * c.reputation, c.reputation, day)
 
+static func _record_sales(product: Sales) -> void:
+	var game := product.game
+	game.on_market = product.active
+	game.total_sales = product.total_sales
+	game.total_income = product.total_income
+	var state := product.snapshot()
+	state.erase("game")
+	game.sales = state
+
 static func on_week(c: Dictionary, cfg: Dictionary, day: float, rng: RandomNumberGenerator, companies: Dictionary, trends: Dictionary, platforms: RefCounted) -> Dictionary:
+	var market_trends := Trends.new()
+	market_trends.genres.assign(trends.get("genres", {}))
+	market_trends.themes.assign(trends.get("themes", {}))
+	for game_on_sale: Dictionary in c.games:
+		if not game_on_sale.on_market:
+			continue
+		var product := Sales.new()
+		var state: Dictionary = game_on_sale.sales
+		game_on_sale.erase("sales")
+		state.game = game_on_sale
+		product.restore(state)
+		product.game = game_on_sale
+		c.funds += product.on_week(day, c.reputation, market_trends.contribution(game_on_sale), platforms, 1.0)
+		_record_sales(product)
 	if not c.project.is_empty():
 		if c.project.finished:
-			return release(c, day)
+			return release(c, day, platforms)
 		_advertise(c, day, rng)
 		return {}
 	if day < c.get("next_project", 0) or c.staff.is_empty() or platforms == null:
@@ -202,13 +227,18 @@ static func on_day(c: Dictionary) -> void:
 		progress.work(game, worker, amount, rng)
 	game.rng_state = rng.state
 
-static func release(c: Dictionary, day: float) -> Dictionary:
+static func release(c: Dictionary, day: float, platforms: RefCounted) -> Dictionary:
 	var game: Dictionary = c.project
 	game.year = 1988 + floori(day / 240)
 	game.rating = Reviews.new().evaluate(game).rating
 	game.release_day = day
-	game.on_market = true
+	game.erase("tasks")
+	game.erase("quality_by_tasks")
 	Popularity.gain(game, clampf(c.reputation, 5000.0, 50000.0), c.reputation, day)
+	game.release_date = day
+	var product := Sales.new()
+	product.setup(game, platforms, false)
+	_record_sales(product)
 	c.genre_mastery[game.genre] = minf(1.0, c.genre_mastery.get(game.genre, 1.0) + 0.02)
 	c.theme_mastery[game.theme] = minf(1.0, c.theme_mastery.get(game.theme, 1.0) + 0.02)
 	c.games.append(game)
