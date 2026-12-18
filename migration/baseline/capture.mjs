@@ -2,7 +2,8 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, write
 import { join, resolve } from "node:path"
 import { spawnSync } from "node:child_process"
 
-if (process.argv.length !== 3) throw Error("用法 node migration/baseline/capture.mjs 输出目录")
+const screens = process.argv[3] === "--screens"
+if (process.argv.length !== (screens ? 4 : 3)) throw Error("用法 node migration/baseline/capture.mjs 输出目录 [--screens]")
 const output = resolve(process.argv[2])
 const root = resolve(import.meta.dirname, "../..")
 const source = join(root, "standalone")
@@ -14,6 +15,24 @@ const main = read(join(probes, "main.lua"))
 const anchor = "assert(timeline:getMonth()==3)"
 if (main.split(anchor).length !== 2) throw Error("找不到唯一的第三月检查点")
 const extension = read(join(import.meta.dirname, "extend.lua"))
+function screenProbe() {
+  const capture = `
+local function capture(name, redraw)
+    if redraw then
+        love.graphics.clear()
+        love.draw()
+    end
+    local png = love.graphics.newScreenshot(true):encode("png")
+    local file = assert(io.open(os.getenv("GDS_SCREEN_DIR") .. "/" .. name .. ".png", "wb"))
+    assert(file:write(png:getString()))
+    assert(file:close())
+end
+`
+  return capture + main
+    .replace("love.graphics.present()", 'if i == 360 then capture("menu") end\n            love.graphics.present()')
+    .replace('record("naming",', 'capture("naming", true)\n    record("naming",')
+    .replace(/record\("remaining",[^\r\n]+/, '$&\n    capture("office", true)\n    game.quit()\n    do return end')
+}
 const scratch = mkdtempSync(join(root, "behavior-run-"))
 const project = join(scratch, "project")
 
@@ -24,16 +43,19 @@ function parse(value) {
 
 function run(phase) {
   const log = join(scratch, phase + ".txt")
+  const profile = phase === "screens" ? join(scratch, "screen-profile") : project
+  mkdirSync(profile, { recursive: true })
   const result = spawnSync(join(source, "runtime/love.exe"), [project], {
     cwd: project, timeout: 90000, encoding: "utf8",
-    env: { ...process.env, APPDATA: project, LOCALAPPDATA: project, ALSOFT_DRIVERS: "null",
-      GDS_MOD: join(probes, "example"), GDS_PHASE: phase, GDS_TRACE: log }
+    env: { ...process.env, APPDATA: profile, LOCALAPPDATA: profile, ALSOFT_DRIVERS: "null",
+      GDS_MOD: join(probes, "example"), GDS_PHASE: phase, GDS_TRACE: log, GDS_SCREEN_DIR: scratch }
   })
   if (result.error) throw result.error
   const lines = read(log).trimEnd().split(/\r?\n/)
   if (result.status !== 0) throw Error([phase, result.status, result.stderr, ...lines.slice(-15)].join("\n"))
-  const expected = phase === "restart" ? restart : baseline
-  const observed = phase === "restart" ? lines : [...lines.slice(0, baseline.length - 2), ...lines.slice(-2)]
+  const expected = phase === "restart" ? restart : phase === "screens" ?
+    baseline.slice(0, baseline.findIndex(line => line.startsWith("remaining|")) + 1) : baseline
+  const observed = phase === "project" ? [...lines.slice(0, baseline.length - 2), ...lines.slice(-2)] : lines
   for (let i = 0; i < Math.max(expected.length, observed.length); i++) {
     if (expected[i] !== observed[i]) throw Error(`${phase} 第 ${i+1} 行差异 ${expected[i]} → ${observed[i]}`)
   }
@@ -50,6 +72,11 @@ try {
   mkdirSync(output, { recursive: true })
   for (const [name, rows] of Object.entries(traces)) {
     writeFileSync(join(output, name + ".json"), "[\n  " + rows.map(row => JSON.stringify(row)).join(",\n  ") + "\n]\n")
+  }
+  if (screens) {
+    writeFileSync(join(project, "main.lua"), screenProbe())
+    run("screens")
+    for (const name of ["menu.png", "naming.png", "office.png"]) cpSync(join(scratch, name), join(output, name))
   }
 } finally {
   rmSync(scratch, { recursive: true })
