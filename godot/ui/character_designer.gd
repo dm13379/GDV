@@ -1,13 +1,12 @@
 extends CenterContainer
 
-signal completed
+signal completed(config: Dictionary)
+signal cancelled
 
-const Session := preload("res://sim/session.gd")
 const Appearance := preload("appearance.gd")
 const Recruitment := preload("res://sim/staff/recruitment.gd")
 const TRAITS := ["hyper", "perfectionist", "silver_tongue", "bug_magnet"]
 
-var session: Session
 var portrait := Appearance.new()
 var gender := OptionButton.new()
 var points := Label.new()
@@ -16,8 +15,7 @@ var traits: Array[OptionButton] = []
 var interests: Array[OptionButton] = []
 var status := Label.new()
 
-func bind(game: Session) -> void:
-	session = game
+func setup(in_game: bool) -> void:
 	var frame := PanelContainer.new()
 	add_child(frame)
 	var body := VBoxContainer.new()
@@ -62,10 +60,20 @@ func bind(game: Session) -> void:
 	allowed.erase("pacifism")
 	_choices(right, "INTERESTS", allowed, interests)
 	body.add_child(status)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(actions)
+	if not in_game:
+		var cancel := Button.new()
+		cancel.text = "CANCEL"
+		cancel.custom_minimum_size.x = 100
+		cancel.pressed.connect(cancelled.emit)
+		actions.add_child(cancel)
 	var confirm := Button.new()
-	confirm.text = "CONFIRM_PLAYER_CHARACTER"
+	confirm.text = "CONFIRM_PLAYER_CHARACTER" if in_game else "CONFIRM_AND_START_GAME"
+	confirm.custom_minimum_size.x = 200
 	confirm.pressed.connect(_submit)
-	body.add_child(confirm)
+	actions.add_child(confirm)
 
 func _refresh_budget(_value: float) -> void:
 	var remaining := 16
@@ -113,7 +121,4 @@ func _submit() -> void:
 		values[key] = int(attributes[key].value)
 	var config := {"female": gender.selected == 1, "attributes": values,
 		"traits": _selected(traits), "interests": _selected(interests), "appearance": portrait.selection()}
-	if session.succeed_founder(config):
-		completed.emit()
-	else:
-		status.text = tr("Invalid character configuration")
+	completed.emit(config)

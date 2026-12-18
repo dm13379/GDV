@@ -236,7 +236,6 @@ func _new_menu() -> void:
 		difficulty.get_popup().set_item_tooltip(index, tr("DIFFICULTY_%s_DESCRIPTION" % LEVELS[index].to_upper()))
 	difficulty.custom_minimum_size.x = 200
 	_start = _button(controls, "START_GAME", func() -> void:
-		_close()
 		new_game.emit(_mode, LEVELS[difficulty.selected], randi())
 	)
 	controls.move_child(_start, 0)

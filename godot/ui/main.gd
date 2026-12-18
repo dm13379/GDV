@@ -10,6 +10,7 @@ const Projects = preload("projects.gd")
 const StaffPanel = preload("staff.gd")
 const Business = preload("business.gd")
 const EventBox = preload("event_box.gd")
+const Designer = preload("character_designer.gd")
 
 var preferences := Preferences.new()
 var history := preload("save_history.gd").new()
@@ -57,7 +58,7 @@ func _main_menu() -> void:
 	menu.new_game.connect(func(mode: String, difficulty: String, seed_value: int) -> void:
 		var options := menu.options.duplicate(true)
 		options["timescale"] = menu.timescale
-		_start(mode, difficulty, seed_value, options))
+		_design_character(mode, difficulty, seed_value, options))
 	menu.load_game.connect(_load)
 	menu.settings_requested.connect(_settings)
 	menu.editor_requested.connect(_editor)
@@ -68,8 +69,22 @@ func _editor() -> void:
 	var editor := Editor.new()
 	editor.closed.connect(_main_menu)
 	editor.play_map.connect(func(data: Dictionary) -> void:
-		_start("freeplay", "normal", 1, {}, data))
+		_design_character("freeplay", "normal", 1, {}, data))
 	_replace(editor)
+
+func _design_character(mode: String, difficulty: String, seed_value: int, options: Dictionary, map: Dictionary = {}) -> void:
+	world.process_mode = Node.PROCESS_MODE_DISABLED
+	var cancel := func() -> void:
+		world.process_mode = Node.PROCESS_MODE_INHERIT
+		_clear_modal()
+	_overlay(cancel)
+	var designer := Designer.new()
+	_cover(modal, designer)
+	designer.cancelled.connect(cancel)
+	designer.completed.connect(func(config: Dictionary) -> void:
+		options.player = config
+		_start(mode, difficulty, seed_value, options, map))
+	designer.setup(false)
 
 func _start(mode: String, difficulty: String, seed_value: int, options: Dictionary, map: Dictionary = {}) -> void:
 	var game := Session.new()
@@ -335,10 +350,14 @@ func _show_event() -> void:
 
 func _descendant() -> void:
 	_overlay(Callable())
-	var designer := preload("descendant.gd").new()
+	var designer := Designer.new()
 	_cover(modal, designer)
-	designer.completed.connect(_clear_modal)
-	designer.bind(session)
+	designer.completed.connect(func(config: Dictionary) -> void:
+		if session.succeed_founder(config):
+			_clear_modal()
+		else:
+			designer.status.text = tr("Invalid character configuration"))
+	designer.setup(true)
 
 func _name_prompt(value: String) -> void:
 	_overlay(Callable())
