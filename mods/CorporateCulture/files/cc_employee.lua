@@ -1,23 +1,25 @@
 local C = CorporateCulture
+local T = C.text
 local conflictWeeks = "corporateCultureConflictWeeks"
 
 function C.conflictReason(employee, axis)
     if not axis then
-        return "整体文化契合度低于 50%"
+        return T("Culture fit below 50%", "整体文化契合度低于 50%")
     end
     local profile = C.profile(employee)
-    local value = C.labels[axis][profile.ideal[axis] < 0 and 1 or 2]
+    local value = C.label(axis, profile.ideal[axis] < 0 and 1 or 2)
     local limit = profile.floor[axis]
     if limit == 0 then
-        return "不能背离「" .. value .. "」"
+        return T("Neutral or toward " .. value, "不能背离「" .. value .. "」")
     end
-    return (limit == 1 and "必须坚持「" or "至少要偏向「") .. value .. "」"
+    return T((limit == 1 and "Full commitment to " or "At least a lean toward ") .. value,
+        (limit == 1 and "必须坚持「" or "至少要偏向「") .. value .. "」")
 end
 
 local function refusal(employee)
     local accepted, axis = C.match(employee)
     if not accepted then
-        return employee:getFullName() .. " 拒绝加入，" .. C.conflictReason(employee, axis) .. "。"
+        return string.format(T("%s declined. %s.", "%s 拒绝加入，%s。"), employee:getFullName(), C.conflictReason(employee, axis))
     end
 end
 
@@ -119,11 +121,14 @@ function C.employeeWeek()
             local weeks = C.weeks(employee) + 1
             employee:setFact(conflictWeeks, weeks)
             if weeks >= 8 then
-                notices[#notices + 1] = employee:getFullName() .. " 因连续八周触碰文化底线而离职。"
+                notices[#notices + 1] = employee:getFullName() .. T(" quit after eight weeks of cultural conflict.", " 因连续八周触碰文化底线而离职。")
                 studio:fireEmployee(employee, studio.EMPLOYEE_LEAVE_REASONS.LEFT)
             elseif weeks == 1 or weeks == 7 then
-                notices[#notices + 1] = employee:getFullName() .. " " .. C.conflictReason(employee, axis)
-                    .. "，若不调整，将在 " .. (8 - weeks) .. " 周后离职。"
+                notices[#notices + 1] = string.format(T(
+                    weeks == 7 and "%s will quit next week unless you change course. Required: %s." or
+                        "%s will quit in seven weeks unless you change course. Required: %s.",
+                    "%s %s，若不调整，将在 " .. (8 - weeks) .. " 周后离职。"),
+                    employee:getFullName(), C.conflictReason(employee, axis))
             end
         else
             employee:removeFact(conflictWeeks)

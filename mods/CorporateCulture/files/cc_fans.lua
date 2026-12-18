@@ -84,7 +84,9 @@ function C.fanWeek()
     local week = report(state)
     state.fanReport = nil
     if math.round(week.popularity + week.review + week.lost + loss) > 0 then
-        C.notify(string.format("粉丝声望周报  人气 +%.1f  评测 +%.1f（文化调整合计 %+.1f）  常规流失 %.1f  文化冲突流失 %.1f",
+        C.notify(string.format(C.text(
+            "Weekly reputation   Popularity +%.1f   Reviews +%.1f (includes %+.1f from culture)   Regular loss %.1f   Conflict loss %.1f",
+            "粉丝声望周报  人气 +%.1f  评测 +%.1f（文化调整合计 %+.1f）  常规流失 %.1f  文化冲突流失 %.1f"),
             week.popularity, week.review, week.difference, week.lost, loss))
     end
 end

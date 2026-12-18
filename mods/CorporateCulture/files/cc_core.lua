@@ -1,11 +1,38 @@
 local C = CorporateCulture
 
-C.labels = {
+function C.text(en, zh)
+    return translation.currentLanguage == "cn" and zh or en
+end
+
+local dimensions = {"Design", "Focus", "Pricing", "Workplace"}
+local chineseDimensions = {"创作理念", "经营重心", "商业模式", "管理理念"}
+local labels = {
+    {"Imitation", "Originality"},
+    {"Marketing", "Quality"},
+    {"In-app sales", "Buy once"},
+    {"Overtime", "Autonomy"}
+}
+local chineseLabels = {
     {"抄袭", "原创"},
     {"宣传", "品质"},
     {"氪金", "买断"},
     {"加班", "自由"}
 }
+
+function C.dimension(axis)
+    return C.text(dimensions, chineseDimensions)[axis]
+end
+
+function C.label(axis, side)
+    return C.text(labels, chineseLabels)[axis][side]
+end
+
+function C.choice(axis, value)
+    if value == 0 then return C.text("Neutral", "中立") end
+    local name = C.label(axis, value < 0 and 1 or 2)
+    if math.abs(value) == 1 then return name end
+    return C.text("Lean ", "偏") .. name
+end
 
 local function newState()
     return {axes = {0, 0, 0, 0}, fans = {0, 0, 0, 0, 0, 0, 0, 0}}
@@ -51,7 +78,7 @@ gui.register("CorporateCultureNotice", {
 }, "EventBoxElement")
 
 function C.notify(text)
-    game.addToEventBox("corporate_culture", "公司文化 · " .. text, 1, "CorporateCultureNotice")
+    game.addToEventBox("corporate_culture", C.text("Culture - ", "公司文化 · ") .. text, 1, "CorporateCultureNotice")
 end
 
 local init = studio.init
