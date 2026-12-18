@@ -115,6 +115,7 @@ func _bind() -> void:
 	staff.refund.connect(_refund)
 	staff.offer_sent.connect(_offer_sent)
 	staff.offer_resolved.connect(_offer_resolved)
+	staff.activity_finished.connect(_activity_finished)
 	market.income.connect(finance.post)
 	market.popup_requested.connect(_show)
 	market.platforms.dev_stage_set.connect(_platform_stage)
@@ -303,6 +304,10 @@ func _loan_changed(amount: int) -> void:
 
 func _offer_sent(role: String) -> void:
 	dispatch("employeeCirculation.EVENTS.JOB_OFFER_SENT", {"role": role})
+
+
+func _activity_finished(result: Dictionary) -> void:
+	dispatch("activities.EVENTS.ACTIVITY_FINISHED", result)
 
 
 func _offer_resolved(id: int, accepted: bool) -> void:
