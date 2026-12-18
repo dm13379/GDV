@@ -61,7 +61,8 @@ func bind(session: Session) -> void:
 	var config := studio.campaign.config
 	var projects_hidden: bool = config.hud in [1, 2]
 	tabs.set_tab_hidden(1, projects_hidden)
-	tabs.set_tab_hidden(2, projects_hidden or "advertise_game" in config.restrictions)
+	tabs.set_tab_hidden(2, projects_hidden or "advertise_game" in config.restrictions
+			or "generic_project_interaction" in config.restrictions)
 	tabs.set_tab_hidden(3, "rival_game_companies" in config.restrictions)
 	tabs.tab_changed.connect(_page)
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
