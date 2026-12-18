@@ -6,6 +6,7 @@ const Session = preload("res://sim/session.gd")
 const Employee = preload("res://sim/staff/employee.gd")
 const Icons = preload("res://assets/staff/icons.gd")
 const JobListings = preload("res://ui/job_listings.gd")
+const Portrait = preload("res://ui/portrait.gd")
 const ACTIVITY_ART := {
 	"kartracing": "kart_racing", "rockclimbing": "rock_climbing",
 	"gunrange": "shooting_range", "medieval_fighting": "medieval_fight"
@@ -196,8 +197,18 @@ func _apply(action: Callable, selected: Variant) -> void:
 func _person(person: Employee) -> void:
 	var staff := session.staff
 	var id := person.id
-	_label(person.full_name + "  ·  " + tr(person.role.capitalize()), true)
-	_label(tr("Level %d    Salary $%d    Drive %d%%") % [person.level, person.salary, person.drive])
+	var header := HBoxContainer.new()
+	details.add_child(header)
+	var portrait := Portrait.new()
+	portrait.custom_minimum_size = Vector2(80, 108)
+	header.add_child(portrait)
+	portrait.configure(person.female, person.appearance)
+	var summary := Label.new()
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	summary.text = person.full_name + "  ·  " + tr(person.role.capitalize()) + "\n"
+	summary.text += tr("Level %d    Salary $%d    Drive %d%%") % [person.level, person.salary, person.drive]
+	header.add_child(summary)
 	if page == Page.HIRING:
 		if id in staff.offers:
 			_button(details, tr("Revoke job offer"), _apply.bind(staff.withdraw.bind(id), id))
