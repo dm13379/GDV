@@ -21,6 +21,10 @@ const ISSUE_CHANCE := {"hyper": 1.1, "perfectionist": 0.55, "bug_magnet": 0.8}
 
 var id: int
 var full_name: String
+var nationality: String
+var hired: float
+var rival_cooldown: float
+var unfinalized_salary: float
 var role: String
 var salary: int
 var base_salary: float
@@ -52,6 +56,9 @@ var learning_speed: float
 func setup(person_id: int, config: Dictionary) -> void:
 	id = person_id
 	full_name = config.full_name
+	nationality = config.get("nationality", "")
+	hired = config.get("hired", 0.0)
+	rival_cooldown = config.get("rival_cooldown", 0.0)
 	role = config.role
 	player = config.get("player", false)
 	level = config.get("level", 1)
@@ -83,11 +90,14 @@ func setup(person_id: int, config: Dictionary) -> void:
 	salary_multiplier = config.get("salary_multiplier", 1.0)
 	salary_offset = config.get("salary_offset", 0.0)
 	difficulty_salary = config.get("difficulty_salary", 1.0)
-	salary = config.salary if config.has("salary") else new_salary()
+	unfinalized_salary = config.unfinalized_salary if config.has("unfinalized_salary") else calculate_salary()
+	salary = config.salary if config.has("salary") else finalize_salary(unfinalized_salary)
 
 func snapshot() -> Dictionary:
 	return {
 		"id": id, "full_name": full_name, "role": role, "player": player,
+		"nationality": nationality, "hired": hired, "rival_cooldown": rival_cooldown,
+		"unfinalized_salary": unfinalized_salary,
 		"level": level, "team": team, "desk": desk, "age": age, "female": female,
 		"traits": traits.duplicate(), "retirement_age": retirement_age,
 		"funds": funds, "drive": drive, "denied_raises": denied_raises,
@@ -104,12 +114,19 @@ func restore(data: Dictionary) -> void:
 	setup(data.id, data)
 
 func new_salary() -> int:
+	return finalize_salary(calculate_salary())
+
+func calculate_salary() -> float:
 	if player:
-		return 0
+		return 0.0
 	# The original sort ranks development first for jackofalltrades (migration/staff).
 	var main: String = "development" if role == "jackofalltrades" else Recruitment.MAIN_SKILL[role]
 	var skill_factor := minf(25600.0, pow(maxi(1, skills[main] - 7), 2))
-	var variable := (75 * level + skill_factor + 15 * int(skills.development)) * salary_multiplier * 0.8
+	return (75 * level + skill_factor + 15 * int(skills.development)) * salary_multiplier * 0.8
+
+func finalize_salary(variable: float) -> int:
+	if player:
+		return 0
 	return roundi((variable + base_salary + salary_offset) / 5.0 * difficulty_salary) * 5
 
 func add_drive(amount: float) -> void:
@@ -165,13 +182,7 @@ func max_skill_level(_skill: String) -> int:
 	return 80 if role == "jackofalltrades" else 100
 
 func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: String = "") -> void:
-	if not (WITHOUT_MASTERY.has(skill) and skills[skill] >= max_skill_level(skill)):
-		if team_size > 1 and skill not in ["development", "teamwork"] and task_id not in ["practice_skill", "research_task"]:
-			var coworkers := team_size - 1
-			var rate := minf(1.0, 0.5 + 0.1 * coworkers) + maxf(0.0, (coworkers - 5) * 0.02)
-			if skills.teamwork < max_skill_level("teamwork"):
-				_progress("teamwork", amount * 0.6 * minf(rate, 1.2))
-		_progress(skill, amount)
+	progress_skill(skill, amount, team_size, task_id)
 	if level == 10:
 		return
 	experience += amount / 5.0
@@ -185,7 +196,13 @@ func increase_skill(skill: String, amount: float, team_size: int = 1, task_id: S
 	if level == 10:
 		experience = 0.0
 
-func _progress(skill: String, amount: float) -> void:
+func progress_skill(skill: String, amount: float, team_size: int = 1, task_id: String = "") -> void:
+	if WITHOUT_MASTERY.has(skill) and skills[skill] >= max_skill_level(skill):
+		return
+	if team_size > 1 and skill not in ["development", "teamwork"] and task_id not in ["practice_skill", "research_task"]:
+		var coworkers := team_size - 1
+		var rate := minf(1.0, 0.5 + 0.1 * coworkers) + maxf(0.0, (coworkers - 5) * 0.02)
+		progress_skill("teamwork", amount * 0.6 * minf(rate, 1.2))
 	var remaining := amount * (Recruitment.modifier(role, skill) * learning_speed)
 	while remaining > 0.0:
 		var required := ceilf((50.0 + pow(10.0 * mini(100, skills[skill]), 1.4)) / 10.0) * 10.0
