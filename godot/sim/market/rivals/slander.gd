@@ -95,12 +95,20 @@ static func _court(c: Dictionary, player: Dictionary, initiated_by_player: bool)
 	return {"kind": "court", "amount": amount, "loss": loss, "player_filed": initiated_by_player}
 
 
+static func success_chance(action: Dictionary, suspicion: float) -> float:
+	return clampf(roundf(action.baseSuccessChance - suspicion * action.chanceDropPerSuspicion),
+		action.minimumSuccessChance, 100)
+
+
+static func discovery_chance(action: Dictionary, suspicion: float) -> float:
+	return minf(100, roundf(action.baseAngerChance + action.angerChancePerSuspicion * suspicion))
+
+
 static func _resolve(c: Dictionary, cfg: Dictionary, action: Dictionary, player: Dictionary,
 		day: float, rng: RandomNumberGenerator, by_player: bool, events: Array[Dictionary]) -> void:
 	var source := player if by_player else c
 	var target := c if by_player else player
-	var chance := clampf(roundf(action.baseSuccessChance - source.suspicion * action.chanceDropPerSuspicion),
-		action.minimumSuccessChance, 100)
+	var chance := success_chance(action, source.suspicion)
 	var success := rng.randi_range(1, 100) <= chance
 	var loss := 0.0
 	if success:
@@ -112,7 +120,7 @@ static func _resolve(c: Dictionary, cfg: Dictionary, action: Dictionary, player:
 		else:
 			player.reputation = maxf(0, player.reputation)
 			c.player_loss += loss
-	var discovery := minf(100, roundf(action.baseAngerChance + action.angerChancePerSuspicion * source.suspicion))
+	var discovery := discovery_chance(action, source.suspicion)
 	if not by_player:
 		discovery *= c.discovery_multiplier
 	var found := rng.randi_range(1, 100) <= discovery
