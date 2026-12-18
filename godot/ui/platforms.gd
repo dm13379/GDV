@@ -20,6 +20,10 @@ var _begin: Button
 func bind(session: Session) -> void:
 	_session = session
 	_refresh()
+	for platform: Player in session.market.platforms.player_platforms.values():
+		if not platform.state.discontinued:
+			session.dispatch("playerPlatform.EVENTS.OPENED_INTERACTION_MENU", {"id": platform.state.id})
+			break
 
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()
@@ -86,7 +90,10 @@ func _refresh() -> void:
 		if not platform.state.discontinued:
 			_manage(platform)
 			return
-	_creation()
+	var create := _button(self, tr("New platform"), _creation)
+	create.disabled = "generic_project_interaction" in _session.campaign.config.restrictions
+	if create.disabled:
+		create.tooltip_text = tr("Platform creation is not available at the moment. Check back later.")
 
 func _buy(id: String, cost: int) -> void:
 	if _session.market.platforms.purchase_license(id, _session.finance.funds):
@@ -100,8 +107,13 @@ func _settle(amount: int, category: String) -> void:
 		changed.emit()
 
 func _creation() -> void:
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	_session.dispatch("platformParts.EVENTS.MENU_OPENED")
 	var heading := _row()
 	_label(heading, tr("Platform Creation"), true)
+	_button(heading, tr("Back"), _refresh)
 	_title = LineEdit.new()
 	_title.placeholder_text = tr("Platform name")
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -165,13 +177,16 @@ func _preview() -> void:
 	_estimate.text += "\n" + tr("Attractiveness: %.1f pts.   •   Development difficulty: %.1f%%   •   Max. game scale: x%.1f") % [data.attractiveness, data.difficulty * 100.0, data.scale]
 
 func _start() -> void:
-	if _session.market.platforms.register_platform(_design()):
+	var platform := _design()
+	if _session.market.platforms.register_platform(platform):
+		_session.dispatch("playerPlatform.EVENTS.BEGUN_WORK_ON_PLATFORM", {"id": platform.state.id})
 		_refresh()
 	else:
 		_estimate.text = tr("Platform creation is not available at the moment. Check back later.")
 
 func _manage(platform: Player) -> void:
 	var data := platform.state
+	var restrictions: Array = _session.campaign.config.restrictions
 	var day := int(_session.clock.time)
 	var funds := _session.finance.funds
 	_label(self, data.title, true)
@@ -196,14 +211,18 @@ func _manage(platform: Player) -> void:
 		_settle(platform.advertise(int(weeks.value), funds), "marketing"))
 	var quote := func(value: float) -> void:
 		advertise.text = tr("Advertise • $%d") % (value * 500000)
-		advertise.disabled = funds < value * 500000
+		advertise.disabled = data.ad_weeks > 0 or funds < value * 500000
 	weeks.value_changed.connect(quote)
 	quote.call(weeks.value)
 	var actions := _row()
-	if not data.released and data.search_day < 0:
-		_button(actions, tr("Look for developers"), func() -> void:
-			platform.search_developers(day)
-			_refresh())
+	if not data.released:
+		_button(actions, tr("Cancel development..."), _confirm_end.bind(data.id, true)).disabled = "cancel_platform" in restrictions
+		if data.search_day < 0 and "look_for_developers" not in restrictions:
+			var search := _button(actions, tr("Look for developers"), func() -> void:
+				if platform.search_developers(day):
+					_session.dispatch("playerPlatform.EVENTS.DEV_SEARCH_STARTED", {"id": data.id})
+					_refresh())
+			search.disabled = data.stage != 2
 	if data.buyout:
 		_button(actions, tr("Counter offer"), func() -> void:
 			_settle(platform.resolve_buyout(day, funds), "misc"))
@@ -217,24 +236,32 @@ func _manage(platform: Player) -> void:
 			platform.change_price(int(price.value), day)
 			_refresh())
 		if data.stop_day < 0:
-			_button(actions, tr("Announce support drop"), func() -> void:
+			var announce := _button(actions, tr("Announce support drop"), func() -> void:
 				platform.announce_shutdown(day)
 				_refresh())
-		_button(actions, tr("Discontinue"), _confirm_end.bind(data.id))
+			announce.disabled = "discontinue_platform" in restrictions
+		_button(actions, tr("Discontinue"), _confirm_end.bind(data.id, false)).disabled = "discontinue_platform" in restrictions
 	elif data.stage == 3:
 		_button(actions, tr("Release"), func() -> void:
-			_session.market.platforms.release_platform(data.id)
-			_refresh())
+			if _session.market.platforms.release_platform(data.id):
+				_session.dispatch("playerPlatform.EVENTS.PLATFORM_RELEASED", {"id": data.id})
+				_refresh())
 
 func _capacity(platform: Player, kind: String, amount: int) -> void:
 	_settle(platform.change_capacity(kind, amount, _session.finance.funds), "misc")
 
-func _confirm_end(id: String) -> void:
+func _confirm_end(id: String, cancel: bool) -> void:
 	var dialog := ConfirmationDialog.new()
-	dialog.title = tr("Discontinue Platform?")
-	dialog.dialog_text = tr("Are you sure you want to discontinue this platform? There is no going back after this.")
+	dialog.title = tr("Cancel development?") if cancel else tr("Discontinue Platform?")
+	dialog.dialog_text = tr("Are you sure you want to cancel development of this platform?") if cancel else tr("Are you sure you want to discontinue this platform? There is no going back after this.")
 	add_child(dialog)
 	dialog.canceled.connect(dialog.queue_free)
 	dialog.confirmed.connect(func() -> void:
-		_settle(_session.market.platforms.discontinue_platform(id), "misc"))
+		if cancel:
+			if _session.market.platforms.cancel_platform(id):
+				_session.dispatch("playerPlatform.EVENTS.CANCELLED_DEVELOPMENT", {"id": id})
+		else:
+			_session.market.platforms.discontinue_platform(id)
+			_session.dispatch("playerPlatform.EVENTS.DISCONTINUED", {"id": id})
+		_refresh())
 	dialog.popup_centered()
