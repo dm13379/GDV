@@ -1,6 +1,7 @@
 extends RefCounted
 
 signal popup_changed(title: String)
+signal event_posted(text: String, importance: int, target: String)
 signal game_over(reason: String)
 
 const Calendar = preload("res://sim/calendar.gd")
@@ -24,6 +25,8 @@ const NAME_PROMPT := "Enter Studio Name"
 
 var mode: String
 var playthrough_id: String
+var event_log: Array[Dictionary] = []
+var preferences: Dictionary = {}
 var difficulty: String
 var studio_name: String
 var failure: String
@@ -53,6 +56,11 @@ func new_game(game_mode: String = "freeplay", level: String = "normal", seed_val
 	studio_name = ""
 	failure = ""
 	_messages.clear()
+	event_log.clear()
+	preferences = {
+		"auto_activity": false, "auto_manager": false, "always_hype": false,
+		"quiet_engines": false, "stop_time_on_game_finish": false, "skip_retire": false
+	}
 	rng = RandomNumberGenerator.new()
 	rng.seed = seed_value
 	campaign = Campaign.new()
@@ -145,6 +153,7 @@ func _show(title: String, body: String = "", closed: String = "") -> void:
 	_messages.append({"title": title, "body": body, "closed": closed})
 	if _messages.size() == 1:
 		clock.pause()
+		clock.break_iteration()
 		popup_changed.emit(title)
 
 
@@ -163,6 +172,7 @@ func confirm_popup() -> void:
 func _dialogue_changed(page: Dictionary) -> void:
 	if not page.is_empty():
 		clock.pause()
+		clock.break_iteration()
 	elif _messages.is_empty() and failure.is_empty():
 		clock.resume()
 
@@ -409,14 +419,15 @@ func snapshot() -> Dictionary:
 		"failure": failure, "messages": _messages, "seed": rng.seed, "state": rng.state,
 		"clock": clock.snapshot(), "finance": finance.snapshot(), "campaign": campaign.snapshot(),
 		"office": office.snapshot(), "staff": staff.snapshot(), "market": market.snapshot(),
-		"development": development.snapshot(), "business": business.snapshot(), "annual_goals": annual_goals.snapshot()
+		"development": development.snapshot(), "business": business.snapshot(), "annual_goals": annual_goals.snapshot(),
+		"event_log": event_log, "preferences": preferences
 	}.duplicate(true)
 
 
 func restore(data: Dictionary) -> Error:
 	if data.get("version") != 1:
 		return ERR_FILE_UNRECOGNIZED
-	if not data.has_all(["mode", "difficulty", "studio_name", "playthrough_id", "failure", "messages", "seed", "state",
+	if not data.has_all(["mode", "difficulty", "studio_name", "playthrough_id", "failure", "messages", "seed", "state", "event_log", "preferences",
 			"clock", "finance", "campaign", "office", "staff", "market", "development", "business", "annual_goals"]):
 		return ERR_FILE_CORRUPT
 	mode = data.mode
@@ -425,6 +436,8 @@ func restore(data: Dictionary) -> Error:
 	studio_name = data.studio_name
 	failure = data.failure
 	_messages.assign(data.messages.duplicate(true))
+	event_log.assign(data.event_log.duplicate(true))
+	preferences = data.preferences.duplicate()
 	rng = RandomNumberGenerator.new()
 	rng.seed = data.seed
 	clock = Calendar.new()
