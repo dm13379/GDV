@@ -50,7 +50,7 @@ do
     local function advance()
         while timeline:isPaused() do
             local window = assert(frameController.allFrames[frameController:getFrameCount()])
-            record("choice", frame, window:getTitle(), 1)
+            record("choice", frame, window:getTitle(), 1, timeline:getTime(), timeline:getRealSpeed(), timeline.simulatedTime)
             assert(window:getButtons()[1]):onClick(0,0,gui.mouseKeys.LEFT)
         end
         assert(timeline:getSpeed() > 0)
