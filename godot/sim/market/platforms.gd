@@ -298,7 +298,7 @@ func _weekly(attraction: float, rng: RandomNumberGenerator) -> void:
 		if not advertisement_mismatch.is_empty():
 			return
 		maker.target = latest
-		maker.boost = snappedf(boost,0.1)
+		maker.boost = floorf(boost * 10.0 + 0.5) / 10.0
 		maker.until = elapsed + duration
 		maker.cooldown = maker.until + 120 + maker.boost * 5
 		if not advertised:
