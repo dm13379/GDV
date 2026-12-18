@@ -78,7 +78,8 @@ const maps = table(read(editable + 'gametypes/freeplay.lua').match(/^freeplay\.m
 for (const map of maps) {
   for (const id of map.rivals) if (!companies[id]) throw Error('未知公司 ' + id)
 }
+const names = table(read(project + 'rival_game_companies/rival_game_company.lua').match(/^rivalGameCompany\.PREMADE_NAMES = \{([\s\S]*?^\})/m)[1])
 const output = 'godot/sim/market/rivals/catalog.json'
 mkdirSync(dirname(output), { recursive: true })
-writeFileSync(output, JSON.stringify({ companies, slander, maps }, null, 2) + '\n')
+writeFileSync(output, JSON.stringify({ companies, slander, maps, names }, null, 2) + '\n')
 console.log({ companies: Object.keys(companies).length, slander: Object.keys(slander).length, maps: maps.length })
