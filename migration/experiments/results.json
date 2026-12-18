@@ -1,0 +1,247 @@
+{
+  "clock": {
+    "20": {
+      "direct": {
+        "changes": 5,
+        "time": 20.03125,
+        "trace": [
+          "day",
+          "week",
+          "studio.update",
+          "new_timeline",
+          "day",
+          "week",
+          "month",
+          "studio.update",
+          "new_timeline",
+          "studio.update",
+          "studio.postTimelineUpdate"
+        ]
+      },
+      "frame_seconds": 0.020833333333333332,
+      "merged": {
+        "changes": 3,
+        "time": 20.03125,
+        "trace": [
+          "day",
+          "week",
+          "month",
+          "studio.update",
+          "new_timeline",
+          "studio.postTimelineUpdate"
+        ]
+      },
+      "merged_matches_direct": false,
+      "signal": {
+        "changes": 5,
+        "time": 20.03125,
+        "trace": [
+          "day",
+          "week",
+          "studio.update",
+          "new_timeline",
+          "day",
+          "week",
+          "month",
+          "studio.update",
+          "new_timeline",
+          "studio.update",
+          "studio.postTimelineUpdate"
+        ]
+      },
+      "signal_matches_direct": true,
+      "speed": 3,
+      "start": 19.984375
+    },
+    "240": {
+      "direct": {
+        "changes": 6,
+        "time": 240.03125,
+        "trace": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "studio.update",
+          "new_timeline",
+          "day",
+          "week",
+          "studio.update",
+          "new_timeline",
+          "studio.update",
+          "studio.postTimelineUpdate"
+        ]
+      },
+      "frame_seconds": 0.020833333333333332,
+      "merged": {
+        "changes": 4,
+        "time": 240.03125,
+        "trace": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "studio.update",
+          "new_timeline",
+          "studio.postTimelineUpdate"
+        ]
+      },
+      "merged_matches_direct": false,
+      "signal": {
+        "changes": 6,
+        "time": 240.03125,
+        "trace": [
+          "day",
+          "week",
+          "month",
+          "year",
+          "studio.update",
+          "new_timeline",
+          "day",
+          "week",
+          "studio.update",
+          "new_timeline",
+          "studio.update",
+          "studio.postTimelineUpdate"
+        ]
+      },
+      "signal_matches_direct": true,
+      "speed": 3,
+      "start": 239.984375
+    }
+  },
+  "engine": "4.8-stable (official)",
+  "loan": {
+    "node_balances": [
+      45999.99999999997,
+      91999.99999999994,
+      138000.0,
+      183999.99999999988,
+      230000.00000000012,
+      276000.0,
+      322000.00000000023,
+      367999.99999999977,
+      414000.0,
+      460000.00000000023
+    ],
+    "node_freed": true,
+    "node_retained": true,
+    "node_us": 34,
+    "ref_balances": [
+      45999.99999999997,
+      91999.99999999994,
+      138000.0,
+      183999.99999999988,
+      230000.00000000012,
+      276000.0,
+      322000.00000000023,
+      367999.99999999977,
+      414000.0,
+      460000.00000000023
+    ],
+    "ref_retained": false,
+    "ref_us": 124
+  },
+  "path": {
+    "graph_reachable_after_sealing": false,
+    "graph_row_major_ids_via_door": [
+      0,
+      2,
+      3,
+      1
+    ],
+    "graph_steps_via_door": 3,
+    "grid_walkability_only_steps": 1,
+    "layout": "2x2 equal floors, top seam blocked on both sides, bottom seam open then sealed"
+  },
+  "state": {
+    "isolated_after_jitter": [
+      3,
+      2,
+      2,
+      4,
+      3,
+      2,
+      4,
+      2,
+      3,
+      3,
+      2,
+      2
+    ],
+    "json_full_precision": {
+      "bytes": 85,
+      "interest_exact": true,
+      "next_windows": [
+        3,
+        4,
+        2,
+        3,
+        4,
+        3,
+        2,
+        3,
+        3,
+        2,
+        3,
+        4
+      ],
+      "state_decimal": "7552536674135830528",
+      "state_exact": false,
+      "state_type": "float",
+      "time_exact": true
+    },
+    "seed": 1988,
+    "shared_after_jitter": [
+      2,
+      2,
+      4,
+      3,
+      2,
+      4,
+      2,
+      3,
+      3,
+      2,
+      2,
+      3
+    ],
+    "state_decimal": "7552536674135831302",
+    "uninterrupted": [
+      3,
+      2,
+      2,
+      4,
+      3,
+      2,
+      4,
+      2,
+      3,
+      3,
+      2,
+      2
+    ],
+    "variant": {
+      "bytes": 88,
+      "interest_exact": true,
+      "next_windows": [
+        3,
+        2,
+        2,
+        4,
+        3,
+        2,
+        4,
+        2,
+        3,
+        3,
+        2,
+        2
+      ],
+      "state_decimal": "7552536674135831302",
+      "state_exact": true,
+      "state_type": "int",
+      "time_exact": true
+    }
+  }
+}
