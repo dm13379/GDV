@@ -32,6 +32,7 @@ var studio: Session
 var balance := Label.new()
 var content := VBoxContainer.new()
 var scroll := ScrollContainer.new()
+var tabs := TabBar.new()
 
 func bind(session: Session) -> void:
 	studio = session
@@ -54,7 +55,6 @@ func bind(session: Session) -> void:
 	_label(title, session.studio_name, GOLD).size_flags_horizontal = SIZE_EXPAND_FILL
 	title.add_child(balance)
 	_button(title, tr("Close"), closed.emit)
-	var tabs := TabBar.new()
 	frame.add_child(tabs)
 	for page: String in PAGES:
 		tabs.add_tab(tr(page))
@@ -70,6 +70,10 @@ func bind(session: Session) -> void:
 	content.size_flags_horizontal = SIZE_EXPAND_FILL
 	scroll.add_child(content)
 	_page(0)
+
+func open_platforms() -> void:
+	if not tabs.is_tab_hidden(1):
+		tabs.current_tab = 1
 
 func _update_balance() -> void:
 	balance.text = tr("Funds: FUNDS").replace("FUNDS", _cash(studio.finance.funds))
