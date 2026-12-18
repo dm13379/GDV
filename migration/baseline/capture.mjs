@@ -16,6 +16,7 @@ const anchor = "assert(timeline:getMonth()==3)"
 if (main.split(anchor).length !== 2) throw Error("找不到唯一的第三月检查点")
 const extension = read(join(import.meta.dirname, "extend.lua"))
 const platformProbe = read(join(import.meta.dirname, "platform.lua"))
+const inputProbe = read(join(import.meta.dirname, "platform-input.lua"))
 function screenProbe() {
   const capture = `
 local function capture(name, redraw)
@@ -69,12 +70,16 @@ try {
   cpSync(join(source, "project"), project, { recursive: true })
   for (const name of ["main.lua", "conf.lua"]) renameSync(join(project, name), join(project, "original_" + name))
   writeFileSync(join(project, "main.lua"), main
+    .replace("mode:begin()", () => 'do\n' + inputProbe + '\nend\n    mode:begin()')
     .replace('record("world",', () => 'do\n' + platformProbe + '\nend\n    record("world",')
     .replace(anchor, () => anchor + "\ndo\n" + extension + "\nend\n"))
   cpSync(join(probes, "conf.lua"), join(project, "conf.lua"))
   for (const name of ["save", "reload"]) cpSync(join(probes, name + ".lua"), join(project, name + "_probe.lua"))
   const traces = { trace: run("project"), restart: run("restart") }
-  traces.platform = read(platformLog).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
+  const rowsFrom = suffix => read(platformLog + suffix).trimEnd().split(/\r?\n/).map(line => line.split("|").map(parse))
+  traces.platform = rowsFrom("")
+  traces["platform-input"] = rowsFrom(".input").map(([time, rating, theme, genre, ...ids]) => [time, rating, theme, genre, ids])
+  traces["platform-daily"] = rowsFrom(".daily")
   mkdirSync(output, { recursive: true })
   for (const [name, rows] of Object.entries(traces)) {
     writeFileSync(join(output, name + ".json"), "[\n  " + rows.map(row => JSON.stringify(row)).join(",\n  ") + "\n]\n")
